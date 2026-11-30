@@ -6,7 +6,7 @@
  * a point on the table, the viewer, the mouse/finger, or wanders when idle.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { paintEyeTexture } from "@/lib/eyeTextures";
@@ -36,6 +36,10 @@ type BloodEyeProps = {
    * "window": a close-up through an almond lid opening, fading into darkness (menu).
    */
   framing?: "socket" | "window";
+  /** "felt": lids are the table cloth closing over the eye; "flesh": skin lids */
+  lidStyle?: "flesh" | "felt";
+  /** receives the live gaze each frame (drives the cloth wrinkles) */
+  gazeSink?: MutableRefObject<{ yaw: number; pitch: number; blink: number }>;
 };
 
 const MAX_YAW = 0.72;
@@ -59,7 +63,11 @@ export default function BloodEye({
   className = "",
   onUnsupported,
   framing = "socket",
+  lidStyle = "flesh",
+  gazeSink,
 }: BloodEyeProps) {
+  const sinkRef = useRef(gazeSink);
+  sinkRef.current = gazeSink;
   const isWindow = framing === "window";
   const height = isWindow ? Math.round(size * 0.5) : size;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -101,7 +109,8 @@ export default function BloodEye({
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      renderer.setPixelRatio(Math.min(dpr * Math.max(0.5, scaleRef.current), 3));
+      // render 1.5× denser than displayed and let the browser downsample: crisp edges & veins
+      renderer.setPixelRatio(Math.min(dpr * Math.max(0.5, scaleRef.current) * 1.5, 4));
       renderer.setSize(size, height, false);
       renderer.domElement.style.width = `${size}px`;
       renderer.domElement.style.height = `${height}px`;
@@ -112,7 +121,7 @@ export default function BloodEye({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(26, size / height, 0.1, 50);
     // close-up for the menu window, full eyeball for the table socket
-    camera.position.set(0, 0, isWindow ? 2.7 : 5.2);
+    camera.position.set(0, 0, isWindow ? 2.7 : 4.75);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -138,7 +147,7 @@ export default function BloodEye({
     const eye = new THREE.Group();
     scene.add(eye);
 
-    const texCanvas = paintEyeTexture({ width: size * Math.max(1, renderScale) > 150 ? 2048 : 1024 });
+    const texCanvas = paintEyeTexture({ width: 2048 });
     const texture = new THREE.CanvasTexture(texCanvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -221,6 +230,18 @@ export default function BloodEye({
       side: THREE.DoubleSide,
       envMapIntensity: 0.18,
     });
+    if (lidStyle === "felt") {
+      // the oxblood cloth itself closes over the eye
+      lidMat.color.set(0x5a1018);
+      lidMat.roughness = 0.92;
+      lidMat.clearcoat = 0;
+      lidMat.sheen = 1;
+      lidMat.sheenRoughness = 0.8;
+      lidMat.sheenColor.set(0x9a3038);
+      lidMat.bumpScale = 0.012;
+      lidMat.envMapIntensity = 0.05;
+      skinBump.repeat.set(14, 7);
+    }
     if (isWindow) {
       // in the dark the lids read as shadowed skin, not as a shell
       lidMat.color.set(0x2c080b);
@@ -233,7 +254,11 @@ export default function BloodEye({
     scene.add(upperLid, lowerLid);
 
     // wet red rims along the lid edges
-    const rimMat = new THREE.MeshPhysicalMaterial({ color: 0x6a0d12, roughness: 0.25, clearcoat: 1, envMapIntensity: 0.5 });
+    const rimMat = new THREE.MeshPhysicalMaterial(
+      lidStyle === "felt"
+        ? { color: 0x2a050a, roughness: 0.9, envMapIntensity: 0.05 }
+        : { color: 0x6a0d12, roughness: 0.25, clearcoat: 1, envMapIntensity: 0.5 }
+    );
     const rimGeo = new THREE.TorusGeometry(1.07, 0.035, 12, 96);
     rimGeo.rotateX(Math.PI / 2);
     const upperRim = new THREE.Mesh(rimGeo, rimMat);
@@ -372,14 +397,25 @@ export default function BloodEye({
 
       // lids: open angles follow the gaze a little, close together on a blink
       // almond opening; it widens in dread, narrows to a glare when tense
-      const baseUpper = isWindow ? 0.5 : 0.6;
-      const baseLower = isWindow ? 0.42 : 0.62;
-      const openUpper = clamp(baseUpper - state.pitch * 0.6, 0.3, 1.05) + (m === "dread" ? 0.2 : m === "tense" ? -0.06 : 0);
-      const openLower = clamp(baseLower + state.pitch * 0.2, 0.3, 0.9) + (m === "dread" ? 0.12 : 0);
+      const underCloth = lidStyle === "felt";
+      const baseUpper = isWindow ? 0.5 : underCloth ? 0.48 : 0.6;
+      const baseLower = isWindow ? 0.42 : underCloth ? 0.42 : 0.62;
+      // under the cloth the eyeball is always framed by felt: lids never fully retract
+      const maxUpper = underCloth ? 0.72 : 1.05;
+      const maxLower = underCloth ? 0.6 : 0.9;
+      const openUpper = clamp(baseUpper - state.pitch * 0.6, 0.3, maxUpper) + (m === "dread" ? 0.14 : m === "tense" ? -0.06 : 0);
+      const openLower = clamp(baseLower + state.pitch * 0.2, 0.3, maxLower) + (m === "dread" ? 0.1 : 0);
       upperLid.rotation.x = -openUpper * (1 - state.blink) + 0.06 * state.blink;
       lowerLid.rotation.x = openLower * (1 - state.blink) - 0.06 * state.blink;
       upperLid.rotation.y = state.yaw * 0.15;
       lowerLid.rotation.y = state.yaw * 0.15;
+
+      const sink = sinkRef.current;
+      if (sink) {
+        sink.current.yaw = state.yaw;
+        sink.current.pitch = state.pitch;
+        sink.current.blink = state.blink;
+      }
 
       // breathing rim light
       rim.intensity = 18 + Math.sin(t * (m === "calm" ? 1.2 : 3)) * 6;
@@ -405,7 +441,7 @@ export default function BloodEye({
     };
     // size changes rebuild the renderer; gaze/mood/scale are read through refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, framing]);
+  }, [size, framing, lidStyle]);
 
   if (failed) return null;
 

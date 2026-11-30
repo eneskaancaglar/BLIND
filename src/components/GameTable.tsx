@@ -346,6 +346,8 @@ export function GameTable({
                 gaze={eyeGaze}
                 mood={isRevealed ? "dread" : isMyTurn && isBiddingPhase ? "tense" : "calm"}
                 renderScale={tableScale}
+                lidStyle="felt"
+                cloth
               />
             </div>
 

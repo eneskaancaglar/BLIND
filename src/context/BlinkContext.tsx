@@ -28,8 +28,8 @@ type BlinkContextValue = {
 
 const BlinkContext = createContext<BlinkContextValue | null>(null);
 
-const CLOSE_MS = 430;
-const OPEN_MS = 900;
+const CLOSE_MS = 380;
+const OPEN_MS = 760;
 const MAX_WAIT_MS = 2500;
 
 export function BlinkProvider({ children }: { children: ReactNode }) {

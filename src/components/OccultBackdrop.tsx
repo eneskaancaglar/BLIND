@@ -6,6 +6,16 @@
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 const RAYS = Array.from({ length: 24 }, (_, i) => i * 15);
+
+/** Five-pointed star inscribed in the r=250 circle, one point up. */
+const PENTAGRAM = (() => {
+  const pts = Array.from({ length: 5 }, (_, i) => {
+    const a = ((-90 + i * 72) * Math.PI) / 180;
+    return [Math.round(250 * Math.cos(a) * 10) / 10, Math.round(250 * Math.sin(a) * 10) / 10];
+  });
+  const order = [0, 2, 4, 1, 3];
+  return order.map((k, i) => `${i === 0 ? "M" : "L"}${pts[k][0]} ${pts[k][1]}`).join("") + "Z";
+})();
 const MOONS = [
   { x: -180, kind: "new" },
   { x: -120, kind: "wax" },
@@ -80,12 +90,11 @@ export function OccultBackdrop() {
               />
             ))}
           </g>
-          <g className="ob-spin-rev">
+          {/* pentagram bound in its circle — static */}
+          <g>
             <circle r="250" className="ob-line ob-mid" />
-            {/* two interlaced triangles */}
-            <path d="M0 -250L216.5 125H-216.5Z" className="ob-line ob-faint" />
-            <path d="M0 250L216.5 -125H-216.5Z" className="ob-line ob-faint" />
-            {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <path d={PENTAGRAM} className="ob-line ob-faint" />
+            {[0, 72, 144, 216, 288].map((deg) => (
               <path
                 key={deg}
                 d="M0 -262l7 10-7 10-7-10z"
@@ -105,7 +114,7 @@ export function OccultBackdrop() {
             />
           ))}
           {/* the eye */}
-          <g className="ob-eye">
+          <g>
             <path d="M-110 0C-75 -58 -35 -80 0 -80S75 -58 110 0C75 58 35 80 0 80S-75 58 -110 0Z" className="ob-line ob-strong" />
             <circle r="42" className="ob-line ob-strong" />
             <path d="M0 -36a36 36 0 1 0 0 72a28 28 0 1 1 0-72z" transform="rotate(-90)" className="ob-fill ob-mid" />

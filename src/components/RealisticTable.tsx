@@ -151,16 +151,6 @@ export function RealisticTable({ layout }: RealisticTableProps) {
             BLIND
           </text>
         ) : null}
-        {/* the eye's socket: a dark wet hollow pressed into the cloth */}
-        <ellipse
-          cx={layout.eye.center.x}
-          cy={layout.eye.center.y + 4}
-          rx={layout.eye.size * 0.5}
-          ry={layout.eye.size * 0.47}
-          fill="#0a0103"
-          opacity="0.9"
-          filter={`url(#${id}-soft)`}
-        />
         {/* the rail throws a soft shadow onto the cloth */}
         <rect
           {...stadium(f.x, f.y, f.w, f.h)}

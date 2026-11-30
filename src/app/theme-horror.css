@@ -2461,3 +2461,88 @@ body {
 .game-shell .reveal-pot-summary .text-lg {
   font-size: 16px;
 }
+
+/* the table eye is set into a brass socket — no glow halo */
+.table-eye .living-eye-socket {
+  display: none;
+}
+
+/* menu eye: blinks, iris follows the pointer (moved by script) */
+.occult-eye--follow .occult-eye-lid {
+  animation: eye-lid-blink 6.5s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   The eye under the cloth
+   ========================================================================== */
+
+.living-eye .felt-wrinkles {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.felt-wrinkles .fw-valley {
+  fill: #12020a;
+  fill-opacity: 0.72;
+}
+
+.felt-wrinkles .fw-ridge {
+  fill: #e08a84;
+  fill-opacity: 0.22;
+}
+
+/* the felt lids melt into the table cloth: no hard silhouette */
+.table-eye .blood-eye-canvas {
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 72%, transparent 98%);
+  mask-image: radial-gradient(circle closest-side, #000 72%, transparent 98%);
+}
+
+.table-eye .blood-eye {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   Blink transition — a soft black shadow, not a red wall
+   (overrides the earlier fleshy lids)
+   ========================================================================== */
+
+.blink-overlay .blink-lid {
+  left: 0;
+  right: 0;
+  height: 62%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.blink-overlay .blink-lid--top {
+  background: linear-gradient(180deg, #000 0%, #000 72%, rgba(0, 0, 0, 0.85) 82%, rgba(0, 0, 0, 0) 100%);
+}
+
+.blink-overlay .blink-lid--bottom {
+  background: linear-gradient(0deg, #000 0%, #000 72%, rgba(0, 0, 0, 0.85) 82%, rgba(0, 0, 0, 0) 100%);
+}
+
+.blink-overlay .blink-lashes {
+  display: none;
+}
+
+/* the dark gathers rather than slamming shut */
+.blink-overlay--closing .blink-lid--top,
+.blink-overlay--closing .blink-lid--bottom {
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.blink-overlay--closing .blink-lid--top,
+.blink-overlay--closing .blink-lid--bottom {
+  animation-duration: 0.38s;
+}
+
+.blink-overlay--opening .blink-lid--top,
+.blink-overlay--opening .blink-lid--bottom {
+  animation-duration: 0.76s;
+}

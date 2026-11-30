@@ -117,7 +117,7 @@ export function RoomLobby({ roomCode, onGameStarted, onLeave }: RoomLobbyProps) 
 
       <div className="relative z-10 flex flex-1 flex-col gap-5">
         <header className="home-brand-wrap">
-          <div className="home-brand-eye"><OccultEye size={92} mode="watch" /></div>
+          <div className="home-brand-eye"><OccultEye size={92} mode="follow" /></div>
           <h1 className="home-brand-title" data-text="BLIND">BLIND</h1>
           <span className="home-brand-line" aria-hidden />
           <p className="home-brand-tagline">{translate("homeTagline")}</p>

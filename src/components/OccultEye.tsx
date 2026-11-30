@@ -1,9 +1,14 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 type OccultEyeProps = {
   size?: number;
-  /** "watch" blinks slowly, "open" plays a one-shot opening, "static" stays open. */
-  mode?: "watch" | "open" | "static";
+  /**
+   * "watch" blinks and glances around, "follow" blinks and tracks the mouse/finger,
+   * "open" plays a one-shot opening, "static" stays open.
+   */
+  mode?: "watch" | "follow" | "open" | "static";
   /** Outer ring of moon phases & runes. */
   ring?: boolean;
   tone?: "brass" | "blood";
@@ -18,8 +23,51 @@ export function OccultEye({
   tone = "brass",
   className = "",
 }: OccultEyeProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gazeRef = useRef<SVGGElement>(null);
+
+  // follow mode: the iris slides toward the pointer inside the almond
+  useEffect(() => {
+    if (mode !== "follow") return;
+    const svg = svgRef.current;
+    const gaze = gazeRef.current;
+    if (!svg || !gaze) return;
+
+    const target = { x: 0, y: 0 };
+    const current = { x: 0, y: 0 };
+    let raf = 0;
+
+    const onPointer = (e: PointerEvent) => {
+      const rect = svg.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width / 2);
+      const dy = e.clientY - (rect.top + rect.height / 2);
+      const dist = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(1, dist / 260);
+      // ellipse of travel: wider than tall, like a real eye
+      target.x = (dx / dist) * reach * 13;
+      target.y = (dy / dist) * reach * 6;
+    };
+
+    const tick = () => {
+      current.x += (target.x - current.x) * 0.18;
+      current.y += (target.y - current.y) * 0.18;
+      gaze.setAttribute("transform", `translate(${current.x.toFixed(2)} ${current.y.toFixed(2)})`);
+      raf = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerdown", onPointer);
+    };
+  }, [mode]);
+
   return (
     <svg
+      ref={svgRef}
       className={`occult-eye occult-eye--${mode} occult-eye--${tone} ${className}`}
       width={size}
       height={size}
@@ -57,6 +105,7 @@ export function OccultEye({
           className="occult-eye-white"
           d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z"
         />
+        <g ref={gazeRef} className="occult-eye-gaze">
         <circle className="occult-eye-iris" cx="60" cy="60" r="16" />
         {/* crescent pupil like the card back */}
         <path
@@ -66,6 +115,7 @@ export function OccultEye({
         />
         <circle className="occult-eye-pupil" cx="60" cy="63" r="5.5" />
         <circle className="occult-eye-glint" cx="55" cy="55" r="1.6" />
+        </g>
         <path
           className="occult-eye-outline"
           d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z"
