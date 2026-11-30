@@ -17,6 +17,17 @@ import { PlayerAvatar } from "./PlayerAvatar";
 import { HorrorAtmosphere } from "./HorrorAtmosphere";
 import type { EyeGaze } from "./LivingEye";
 import { OccultEye } from "./OccultEye";
+import dynamic from "next/dynamic";
+
+// three.js eyeball, client-only and in its own chunk
+const PhotoEyeBall = dynamic(() => import("./PhotoEyeBall"), { ssr: false, loading: () => null });
+
+/** The frame's almond (viewBox 120) as a CSS clip path for a box of `size` px. */
+function almondClip(size: number) {
+  const k = size / 120;
+  const f = (v: number) => (v * k).toFixed(2);
+  return `path("M${f(18)} ${f(60)}C${f(30)} ${f(40)} ${f(46)} ${f(32)} ${f(60)} ${f(32)}S${f(90)} ${f(40)} ${f(102)} ${f(60)}C${f(90)} ${f(80)} ${f(74)} ${f(88)} ${f(60)} ${f(88)}S${f(30)} ${f(80)} ${f(18)} ${f(60)}Z")`;
+}
 import { RealisticTable } from "./RealisticTable";
 
 type GameTableProps = {
@@ -354,13 +365,29 @@ export function GameTable({
               aria-hidden
               style={{ left: `${eyeCenter.x}%`, top: `${eyeCenter.y}%` }}
             >
-              <OccultEye
-                size={Math.round(tableLayout.eye.size * 1.12)}
-                mode={eyeLook ? "target" : "watch"}
-                lookAt={eyeLook ?? undefined}
-                tone={isRevealed ? "blood" : "brass"}
-                iris="real"
-              />
+              {(() => {
+                const eyePx = Math.round(tableLayout.eye.size * 1.12);
+                return (
+                  <div className="table-eye-stack" style={{ width: eyePx, height: eyePx }}>
+                    {/* the whole eyeball turns inside the frame's almond */}
+                    <div className="photo-eye-clip" style={{ clipPath: almondClip(eyePx) }}>
+                      <PhotoEyeBall
+                        size={eyePx}
+                        src="/table/eye-ball.png"
+                        lookAt={eyeLook}
+                        renderScale={tableScale}
+                      />
+                    </div>
+                    <OccultEye
+                      size={eyePx}
+                      mode="target"
+                      lookAt={{ x: 0, y: 0 }}
+                      tone={isRevealed ? "blood" : "brass"}
+                      iris="frame"
+                    />
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="table-play-surface absolute inset-0 z-10">

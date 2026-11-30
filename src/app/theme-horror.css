@@ -2834,3 +2834,41 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .occult-eye-pupil-real { animation: none; }
 }
+
+/* photo eye: the iris rolls across the still ball */
+.occult-eye-iris-photo {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* photo eyeball under the frame */
+.table-eye-stack {
+  position: relative;
+}
+
+.table-eye-stack > .occult-eye {
+  position: absolute;
+  inset: 0;
+}
+
+.photo-eye-clip {
+  position: absolute;
+  inset: 0;
+  /* blink in step with the frame's lids */
+  transform-origin: 50% 50%;
+  animation: eye-lid-blink 6.5s ease-in-out infinite;
+}
+
+.photo-eye-canvas {
+  display: block;
+}
+
+/* the almond is open: no cloth fill over the eyeball */
+.game-shell .table-eye .occult-eye--frame .occult-eye-white {
+  fill: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-eye-clip { animation: none; }
+}

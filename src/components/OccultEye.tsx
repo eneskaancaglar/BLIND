@@ -37,8 +37,15 @@ type OccultEyeProps = {
   className?: string;
   /** "target" mode: where to look, as a direction with strength (each axis -1…1) */
   lookAt?: { x: number; y: number };
-  /** "crescent": the card-back sigil; "real": a fibred iris with a round pupil */
-  iris?: "crescent" | "real";
+  /**
+   * "crescent": the card-back sigil; "real": a fibred iris with a round pupil;
+   * "photo": a photographed eyeball (photoSrc) clipped inside the almond
+   */
+  iris?: "crescent" | "real" | "photo" | "frame";
+  /** photo mode: the eyeball without its iris (stays still) */
+  photoSrc?: string;
+  /** photo mode: the iris disc, rolled across the ball toward lookAt */
+  photoIrisSrc?: string;
 };
 
 /** The BLIND sigil — an almond eye with a crescent pupil, echoing the card back. */
@@ -50,8 +57,27 @@ export function OccultEye({
   className = "",
   lookAt,
   iris = "crescent",
+  photoSrc,
+  photoIrisSrc,
 }: OccultEyeProps) {
   const uid = useId().replace(/:/g, "");
+
+  // photo mode: the ball stays put and *turns* — the iris rolls over the sphere,
+  // sliding toward the target and foreshortening along that direction.
+  const BALL_R = 35.5;
+  const roll = (() => {
+    const x = lookAt ? Math.max(-1, Math.min(1, lookAt.x)) : 0;
+    const y = lookAt ? Math.max(-1, Math.min(1, lookAt.y)) : 0;
+    const t = Math.min(1, Math.hypot(x, y));
+    const dirDeg = (Math.atan2(y, x) * 180) / Math.PI;
+    const theta = (t * 40 * Math.PI) / 180;
+    const shift = BALL_R * Math.sin(theta) * 0.9;
+    const dx = Math.cos((dirDeg * Math.PI) / 180) * shift;
+    const dy = Math.sin((dirDeg * Math.PI) / 180) * shift;
+    return {
+      transform: `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) rotate(${dirDeg.toFixed(1)}deg) scaleX(${Math.cos(theta).toFixed(3)}) rotate(${(-dirDeg).toFixed(1)}deg)`,
+    };
+  })();
   const targetStyle =
     mode === "target" && lookAt
       ? {
@@ -103,7 +129,7 @@ export function OccultEye({
   return (
     <svg
       ref={svgRef}
-      className={`occult-eye occult-eye--${mode} occult-eye--${tone} ${className}`}
+      className={`occult-eye occult-eye--${mode} occult-eye--${tone} ${iris === "frame" ? "occult-eye--frame" : ""} ${className}`}
       width={size}
       height={size}
       viewBox="0 0 120 120"
@@ -140,6 +166,55 @@ export function OccultEye({
           className="occult-eye-white"
           d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z"
         />
+        {iris === "frame" ? (
+          <>
+            {/* frame only: the almond stays open for an eyeball rendered beneath */}
+            <defs>
+              <clipPath id={`${uid}-almond`}>
+                <path d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z" />
+              </clipPath>
+              <radialGradient id={`${uid}-lidshade`} cx="60" cy="60" r="44" gradientUnits="userSpaceOnUse">
+                <stop offset="58%" stopColor="#000" stopOpacity="0" />
+                <stop offset="100%" stopColor="#000" stopOpacity="0.8" />
+              </radialGradient>
+            </defs>
+            <g clipPath={`url(#${uid}-almond)`}>
+              <path d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z" fill={`url(#${uid}-lidshade)`} />
+            </g>
+          </>
+        ) : iris === "photo" && photoSrc ? (
+          <>
+            <defs>
+              <clipPath id={`${uid}-almond`}>
+                <path d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z" />
+              </clipPath>
+              <radialGradient id={`${uid}-lidshade`} cx="60" cy="60" r="44" gradientUnits="userSpaceOnUse">
+                <stop offset="55%" stopColor="#000" stopOpacity="0" />
+                <stop offset="100%" stopColor="#000" stopOpacity="0.75" />
+              </radialGradient>
+            </defs>
+            {/* the photographed eyeball rolls inside the frame's almond */}
+            <g clipPath={`url(#${uid}-almond)`}>
+              {/* the ball itself never moves */}
+              <image href={photoSrc} x="24.5" y="24.5" width="71" height="71" preserveAspectRatio="xMidYMid slice" />
+              {photoIrisSrc ? (
+                <g ref={gazeRef}>
+                  <image
+                    className="occult-eye-iris-photo"
+                    href={photoIrisSrc}
+                    x="38.9"
+                    y="38.9"
+                    width="42.2"
+                    height="42.2"
+                    style={roll}
+                  />
+                </g>
+              ) : null}
+              {/* the lids shade the ball where it tucks under them */}
+              <path d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z" fill={`url(#${uid}-lidshade)`} />
+            </g>
+          </>
+        ) : (
         <g ref={gazeRef} className="occult-eye-gaze" style={targetStyle}>
         {iris === "real" ? (
           <>
@@ -193,6 +268,7 @@ export function OccultEye({
           </>
         )}
         </g>
+        )}
         <path
           className="occult-eye-outline"
           d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z"
