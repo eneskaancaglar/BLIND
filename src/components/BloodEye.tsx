@@ -31,6 +31,11 @@ type BloodEyeProps = {
   renderScale?: number;
   className?: string;
   onUnsupported?: () => void;
+  /**
+   * "socket": the whole eyeball sits in a hollow (table).
+   * "window": a close-up through an almond lid opening, fading into darkness (menu).
+   */
+  framing?: "socket" | "window";
 };
 
 const MAX_YAW = 0.72;
@@ -53,7 +58,10 @@ export default function BloodEye({
   renderScale = 1,
   className = "",
   onUnsupported,
+  framing = "socket",
 }: BloodEyeProps) {
+  const isWindow = framing === "window";
+  const height = isWindow ? Math.round(size * 0.5) : size;
   const hostRef = useRef<HTMLDivElement>(null);
   const gazeRef = useRef(gaze);
   const moodRef = useRef(mood);
@@ -94,16 +102,17 @@ export default function BloodEye({
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(Math.min(dpr * Math.max(0.5, scaleRef.current), 3));
-      renderer.setSize(size, size, false);
+      renderer.setSize(size, height, false);
       renderer.domElement.style.width = `${size}px`;
-      renderer.domElement.style.height = `${size}px`;
+      renderer.domElement.style.height = `${height}px`;
     };
     resizeRef.current = resize;
     resize();
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
-    camera.position.set(0, 0, 5.2);
+    const camera = new THREE.PerspectiveCamera(26, size / height, 0.1, 50);
+    // close-up for the menu window, full eyeball for the table socket
+    camera.position.set(0, 0, isWindow ? 2.7 : 5.2);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -212,6 +221,11 @@ export default function BloodEye({
       side: THREE.DoubleSide,
       envMapIntensity: 0.18,
     });
+    if (isWindow) {
+      // in the dark the lids read as shadowed skin, not as a shell
+      lidMat.color.set(0x2c080b);
+      lidMat.sheenColor.set(0x6a1c1f);
+    }
     const upperGeo = new THREE.SphereGeometry(1.07, 96, 32, 0, Math.PI * 2, 0, Math.PI / 2);
     const lowerGeo = new THREE.SphereGeometry(1.07, 96, 32, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
     const upperLid = new THREE.Mesh(upperGeo, lidMat);
@@ -283,8 +297,8 @@ export default function BloodEye({
         if (pointer.seen) {
           const dx = pointer.x - (rect.left + rect.width / 2);
           const dy = pointer.y - (rect.top + rect.height / 2);
-          targetYaw = Math.atan2(dx, 420);
-          targetPitch = Math.atan2(dy, 420);
+          targetYaw = Math.atan2(dx, isWindow ? 520 : 420);
+          targetPitch = Math.atan2(dy, isWindow ? 700 : 420);
           if (Math.hypot(dx, dy) < rect.width * 0.6) pupilTarget = 0.09; // you got too close
         } else if (t > state.nextWander) {
           state.tYaw = (Math.random() - 0.5) * 0.9;
@@ -320,8 +334,11 @@ export default function BloodEye({
         state.nextJitter = t + (m === "calm" ? 0.5 + Math.random() * 1.2 : 0.12 + Math.random() * 0.3);
       }
 
-      targetYaw = clamp(targetYaw + state.jitterYaw, -MAX_YAW, MAX_YAW);
-      targetPitch = clamp(targetPitch + state.jitterPitch, -MAX_PITCH, MAX_PITCH);
+      // through the narrow menu window the iris must never hide behind the lids
+      const maxYaw = isWindow ? 0.42 : MAX_YAW;
+      const maxPitch = isWindow ? 0.2 : MAX_PITCH;
+      targetYaw = clamp(targetYaw + state.jitterYaw, -maxYaw, maxYaw);
+      targetPitch = clamp(targetPitch + state.jitterPitch, -maxPitch, maxPitch);
 
       const k = reduceMotion ? 40 : 160;
       const c = 2 * Math.sqrt(k);
@@ -355,8 +372,10 @@ export default function BloodEye({
 
       // lids: open angles follow the gaze a little, close together on a blink
       // almond opening; it widens in dread, narrows to a glare when tense
-      const openUpper = clamp(0.6 - state.pitch * 0.6, 0.35, 1.05) + (m === "dread" ? 0.2 : m === "tense" ? -0.06 : 0);
-      const openLower = clamp(0.62 + state.pitch * 0.2, 0.45, 0.9) + (m === "dread" ? 0.12 : 0);
+      const baseUpper = isWindow ? 0.5 : 0.6;
+      const baseLower = isWindow ? 0.42 : 0.62;
+      const openUpper = clamp(baseUpper - state.pitch * 0.6, 0.3, 1.05) + (m === "dread" ? 0.2 : m === "tense" ? -0.06 : 0);
+      const openLower = clamp(baseLower + state.pitch * 0.2, 0.3, 0.9) + (m === "dread" ? 0.12 : 0);
       upperLid.rotation.x = -openUpper * (1 - state.blink) + 0.06 * state.blink;
       lowerLid.rotation.x = openLower * (1 - state.blink) - 0.06 * state.blink;
       upperLid.rotation.y = state.yaw * 0.15;
@@ -386,9 +405,9 @@ export default function BloodEye({
     };
     // size changes rebuild the renderer; gaze/mood/scale are read through refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size]);
+  }, [size, framing]);
 
   if (failed) return null;
 
-  return <div ref={hostRef} className={`blood-eye ${className}`} style={{ width: size, height: size }} />;
+  return <div ref={hostRef} className={`blood-eye ${className}`} style={{ width: size, height }} />;
 }

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { HomeFloatingCards } from "@/components/HomeFloatingCards";
 import { HorrorAtmosphere } from "@/components/HorrorAtmosphere";
-import { LivingEye } from "@/components/LivingEye";
-import { OccultBackdrop } from "@/components/OccultBackdrop";
+import { VeinBackdrop } from "@/components/VeinBackdrop";
+import { EyeWindow } from "@/components/EyeWindow";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PlayerList } from "@/components/PlayerList";
 import { SoundToggle } from "@/components/SoundToggle";
@@ -115,13 +115,13 @@ export function RoomLobby({ roomCode, onGameStarted, onLeave }: RoomLobbyProps) 
 
   return (
     <main className="home-shell relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-0 pt-10">
-      <OccultBackdrop />
+      <VeinBackdrop />
       <HorrorAtmosphere variant="home" />
       <HomeFloatingCards />
 
       <div className="relative z-10 flex flex-1 flex-col gap-5">
         <header className="home-brand-wrap">
-          <div className="home-brand-eye"><LivingEye size={112} gaze={{ kind: "pointer" }} /></div>
+          <div className="home-brand-eye"><EyeWindow /></div>
           <h1 className="home-brand-title" data-text="BLIND">BLIND</h1>
           <span className="home-brand-line" aria-hidden />
           <p className="home-brand-tagline">{translate("homeTagline")}</p>

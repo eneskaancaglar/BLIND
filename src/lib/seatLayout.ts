@@ -20,6 +20,8 @@ export type OpponentSeatLayout = {
   seat: SeatPosition;
   avatar: { x: number; y: number };
   cards: { x: number; y: number };
+  /** Explicit fan rotation (deg); overrides the seat preset */
+  rotate?: number;
 };
 
 export type SeatCardLayout = {

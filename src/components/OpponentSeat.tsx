@@ -71,6 +71,7 @@ export function OpponentSeat({
     animateDeal,
     dealKey,
     maxVisible: undefined,
+    rotateDeg: layout.rotate,
   };
 
   if (player.isEliminated) {

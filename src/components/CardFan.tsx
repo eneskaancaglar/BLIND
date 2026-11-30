@@ -79,6 +79,8 @@ type CardFanProps = {
   revealFlip?: boolean;
   /** Base delay (s) before this fan starts flipping. */
   revealDelay?: number;
+  /** Rotate the whole fan (deg) so it faces its owner. */
+  rotateDeg?: number;
 };
 
 export function CardFan({
@@ -103,6 +105,7 @@ export function CardFan({
   deckCount = 1,
   revealFlip = false,
   revealDelay = 0,
+  rotateDeg,
 }: CardFanProps) {
   const total = count ?? cards.length;
   const displayTotal = maxVisible ? Math.min(total, maxVisible) : total;
@@ -231,7 +234,7 @@ export function CardFan({
           className="card-fan-classic-wrap flex items-end justify-center"
           style={{
             minHeight: `${cardHeight + 12}px`,
-            transform: `rotate(${seatLayout?.containerRotate ?? 0}deg)`,
+            transform: `rotate(${rotateDeg ?? seatLayout?.containerRotate ?? 0}deg)`,
             transformOrigin: "center center",
           }}
         >

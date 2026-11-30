@@ -23,6 +23,8 @@ export type SeatGeometry = {
   cards: Point;
   /** Outward unit normal of the table edge at this seat */
   normal: Point;
+  /** Card fan rotation (deg) so the cards lie facing their owner */
+  rotate: number;
 };
 
 export type TableLayout = {
@@ -47,7 +49,29 @@ export type TableLayout = {
   /** Opponent card fan size & width */
   opponentCardSize: "xs" | "sm";
   opponentFanWidth: number;
+  /** Radius that an opponent's fan occupies on the felt (any rotation) */
+  opponentFanRadius: number;
+  /** Rectangle occupied by the local hand */
+  handRect: Rect;
+  /** Rectangle occupied by the bid box */
+  bidRect: Rect;
 };
+
+const EYE_MARGIN = 8;
+
+function distToRect(p: Point, rect: Rect): number {
+  const dx = Math.max(rect.x - p.x, 0, p.x - (rect.x + rect.w));
+  const dy = Math.max(rect.y - p.y, 0, p.y - (rect.y + rect.h));
+  return Math.hypot(dx, dy);
+}
+
+function rectAround(c: Point, w: number, h: number): Rect {
+  return { x: c.x - w / 2, y: c.y - h / 2, w, h };
+}
+
+function circleHitsRect(c: Point, radius: number, rect: Rect): boolean {
+  return distToRect(c, rect) < radius;
+}
 
 type Track = {
   cx: number;
@@ -132,30 +156,96 @@ export function computeTableLayout(orientation: TableOrientation, seatCount: num
   const track = trackFromRect(table);
   const crowded = seatCount >= 7;
 
+  const landscape = orientation === "landscape";
   const opponentCardSize: TableLayout["opponentCardSize"] = crowded ? "xs" : "sm";
   const cardHeight = crowded ? 54 : 75;
-  const cardInward = inset + cardHeight / 2 + 12;
+  const opponentFanWidth = crowded ? 74 : 90;
+  const opponentFanRadius = Math.max(opponentFanWidth, cardHeight + 12) / 2;
+  const cardInward = inset + opponentFanRadius + 4;
 
   const seats: SeatGeometry[] = Array.from({ length: Math.max(1, seatCount) }, (_, k) => {
     const f = k / Math.max(1, seatCount);
     const avatar = pointOnTrack(track, f, 6);
     const cards = pointOnTrack(track, f, -cardInward);
-    return { avatar: avatar.p, cards: cards.p, normal: avatar.n };
+    // the fan's bottom edge points at its owner: rotate "down" onto the outward normal
+    const rotate = (Math.atan2(-avatar.n.x, avatar.n.y) * 180) / Math.PI;
+    return { avatar: avatar.p, cards: cards.p, normal: avatar.n, rotate: Math.round(rotate * 10) / 10 };
   });
 
-  const handLift = orientation === "landscape" ? inset + 62 : inset + 66;
+  const handLift = landscape ? inset + 46 : inset + 56;
   const hand = {
     center: { x: track.cx, y: table.y + table.h - handLift },
-    width: orientation === "landscape" ? 300 : crowded ? 200 : 240,
+    width: landscape ? 300 : crowded ? 200 : 240,
   };
+  const handRect = rectAround(hand.center, hand.width, 100);
+  const center = { x: track.cx, y: track.cy - (landscape ? 10 : 18) };
 
-  const center = { x: track.cx, y: track.cy - (orientation === "landscape" ? 10 : 18) };
-  const landscape = orientation === "landscape";
-  const eye = landscape
-    ? { center: { x: center.x, y: center.y }, size: 124, reach: 300 }
-    : { center: { x: center.x, y: center.y - 46 }, size: 112, reach: 250 };
-  const bid = landscape ? { x: center.x + 150, y: center.y } : { x: center.x, y: center.y + 50 };
-  const logo = landscape ? { x: center.x - 150, y: center.y + 8 } : null;
+  // ---- the eye: biggest circle on the centre line that touches no cards and no hand
+  const opponentCards = seats.slice(1).map((seat) => seat.cards);
+  const maxR = landscape ? 62 : 58;
+  const minR = 34;
+  const clearanceAt = (c: Point) => {
+    let clear = Math.min(
+      maxR,
+      c.y - felt.y - EYE_MARGIN,
+      felt.y + felt.h - c.y - EYE_MARGIN,
+      distToRect(c, handRect) - EYE_MARGIN
+    );
+    for (const card of opponentCards) {
+      clear = Math.min(clear, Math.hypot(card.x - c.x, card.y - c.y) - opponentFanRadius - EYE_MARGIN);
+    }
+    return clear;
+  };
+  const preferredY = landscape ? center.y : center.y - 46;
+  let eyeCenter = { x: center.x, y: preferredY };
+  let eyeR = clearanceAt(eyeCenter);
+  for (let y = felt.y + minR; y <= handRect.y; y += 2) {
+    const c = { x: center.x, y };
+    const clear = clearanceAt(c);
+    const better = clear > eyeR + 0.5 || (Math.abs(clear - eyeR) <= 0.5 && Math.abs(y - preferredY) < Math.abs(eyeCenter.y - preferredY));
+    if (better) {
+      eyeR = clear;
+      eyeCenter = c;
+    }
+  }
+  eyeR = Math.max(minR, Math.floor(eyeR));
+  const eye = { center: eyeCenter, size: eyeR * 2, reach: landscape ? 300 : 250 };
+
+  // ---- bid box: first free spot around the eye
+  // room for the larger reveal summary, not just the bid
+  const bidW = 204;
+  const bidH = 84;
+  const gap = 22;
+  const candidates: Point[] = landscape
+    ? [
+        { x: eyeCenter.x + eyeR + gap + bidW / 2, y: eyeCenter.y },
+        { x: eyeCenter.x - eyeR - gap - bidW / 2, y: eyeCenter.y },
+        { x: eyeCenter.x, y: eyeCenter.y + eyeR + gap + bidH / 2 },
+        { x: eyeCenter.x, y: eyeCenter.y - eyeR - gap - bidH / 2 },
+      ]
+    : [
+        { x: eyeCenter.x, y: eyeCenter.y + eyeR + gap + bidH / 2 },
+        { x: eyeCenter.x, y: eyeCenter.y - eyeR - gap - bidH / 2 },
+        { x: eyeCenter.x + eyeR + gap + bidW / 2, y: eyeCenter.y },
+        { x: eyeCenter.x - eyeR - gap - bidW / 2, y: eyeCenter.y },
+      ];
+  const fits = (c: Point, w: number, h: number) => {
+    const rect = rectAround(c, w, h);
+    if (rect.x < felt.x + 8 || rect.x + rect.w > felt.x + felt.w - 8) return false;
+    if (rect.y < felt.y + 6 || rect.y + rect.h > felt.y + felt.h - 6) return false;
+    if (rect.y + rect.h > handRect.y && rect.y < handRect.y + handRect.h &&
+        rect.x + rect.w > handRect.x && rect.x < handRect.x + handRect.w) return false;
+    return opponentCards.every((card) => !circleHitsRect(card, opponentFanRadius + 4, rect));
+  };
+  const bid = candidates.find((c) => fits(c, bidW, bidH)) ?? candidates[0];
+  const bidRect = rectAround(bid, bidW, bidH);
+
+  // ---- printed logo opposite the bid box, only where it is free
+  let logo: Point | null = null;
+  if (landscape) {
+    const mirror = { x: 2 * eyeCenter.x - bid.x, y: bid.y + 8 };
+    if (fits(mirror, 150, 30)) logo = mirror;
+  }
 
   return {
     orientation,
@@ -171,7 +261,10 @@ export function computeTableLayout(orientation: TableOrientation, seatCount: num
     seats,
     hand,
     opponentCardSize,
-    opponentFanWidth: crowded ? 78 : 100,
+    opponentFanWidth,
+    opponentFanRadius,
+    handRect,
+    bidRect,
   };
 }
 

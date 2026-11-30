@@ -92,9 +92,11 @@ export function GameTable({
       const seat = tableLayout.seats[seatIndex];
       if (!seat) return [];
       const layout: OpponentSeatLayout = {
-        seat: "bottom", // fans stay upright so revealed cards are readable
+        seat: "bottom",
         avatar: toPercent(seat.avatar, frame),
         cards: toPercent(seat.cards, frame),
+        // cards lie in front of their owner, facing them
+        rotate: seat.rotate,
       };
       return [{ player, layout, seatIndex }];
     });

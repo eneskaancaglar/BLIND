@@ -35,6 +35,21 @@ describe("table layout", () => {
             expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(70);
           }
         }
+        // the eye never touches cards, the hand or the bid box
+        const eyeR = layout.eye.size / 2;
+        const ec = layout.eye.center;
+        for (const seat of layout.seats.slice(1)) {
+          const d = Math.hypot(seat.cards.x - ec.x, seat.cards.y - ec.y);
+          expect(d).toBeGreaterThanOrEqual(eyeR + layout.opponentFanRadius);
+        }
+        const distToRect = (rect: { x: number; y: number; w: number; h: number }) =>
+          Math.hypot(
+            Math.max(rect.x - ec.x, 0, ec.x - (rect.x + rect.w)),
+            Math.max(rect.y - ec.y, 0, ec.y - (rect.y + rect.h))
+          );
+        expect(distToRect(layout.handRect)).toBeGreaterThanOrEqual(eyeR);
+        expect(distToRect(layout.bidRect)).toBeGreaterThanOrEqual(eyeR);
+        expect(layout.eye.size).toBeGreaterThanOrEqual(80);
         // viewer is bottom centre
         expect(layout.seats[0].avatar.x).toBeCloseTo(w / 2, 0);
         expect(layout.seats[0].avatar.y).toBeGreaterThan(layout.center.y);
