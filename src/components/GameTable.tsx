@@ -332,6 +332,7 @@ export function GameTable({
               visibility: tableScale > 0 ? "visible" : "hidden",
               ["--opp-fan-w" as string]: `${tableLayout.opponentFanWidth}px`,
               ["--hand-w" as string]: `${tableLayout.hand.width}px`,
+              ["--bid-w" as string]: `${tableLayout.bidRect.w}px`,
             }}
           >
             <RealisticTable layout={tableLayout} />
@@ -346,8 +347,8 @@ export function GameTable({
                 gaze={eyeGaze}
                 mood={isRevealed ? "dread" : isMyTurn && isBiddingPhase ? "tense" : "calm"}
                 renderScale={tableScale}
-                lidStyle="felt"
-                cloth
+                lidStyle="dark"
+                roots
               />
             </div>
 

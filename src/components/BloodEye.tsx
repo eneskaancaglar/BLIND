@@ -36,8 +36,11 @@ type BloodEyeProps = {
    * "window": a close-up through an almond lid opening, fading into darkness (menu).
    */
   framing?: "socket" | "window";
-  /** "felt": lids are the table cloth closing over the eye; "flesh": skin lids */
-  lidStyle?: "flesh" | "felt";
+  /**
+   * "flesh": skin lids; "felt": the table cloth closing over the eye;
+   * "dark": blackened, wet socket flesh — the eye fused into the table
+   */
+  lidStyle?: "flesh" | "felt" | "dark";
   /** receives the live gaze each frame (drives the cloth wrinkles) */
   gazeSink?: MutableRefObject<{ yaw: number; pitch: number; blink: number }>;
 };
@@ -230,6 +233,17 @@ export default function BloodEye({
       side: THREE.DoubleSide,
       envMapIntensity: 0.18,
     });
+    if (lidStyle === "dark") {
+      lidMat.color.set(0x220506);
+      lidMat.roughness = 0.38;
+      lidMat.clearcoat = 0.9;
+      lidMat.clearcoatRoughness = 0.18;
+      lidMat.sheen = 0.7;
+      lidMat.sheenColor.set(0x6a1418);
+      lidMat.bumpScale = 0.03;
+      lidMat.envMapIntensity = 0.35;
+      skinBump.repeat.set(5, 3);
+    }
     if (lidStyle === "felt") {
       // the oxblood cloth itself closes over the eye
       lidMat.color.set(0x5a1018);
@@ -257,7 +271,9 @@ export default function BloodEye({
     const rimMat = new THREE.MeshPhysicalMaterial(
       lidStyle === "felt"
         ? { color: 0x2a050a, roughness: 0.9, envMapIntensity: 0.05 }
-        : { color: 0x6a0d12, roughness: 0.25, clearcoat: 1, envMapIntensity: 0.5 }
+        : lidStyle === "dark"
+          ? { color: 0x7a1016, roughness: 0.15, clearcoat: 1, envMapIntensity: 0.7 }
+          : { color: 0x6a0d12, roughness: 0.25, clearcoat: 1, envMapIntensity: 0.5 }
     );
     const rimGeo = new THREE.TorusGeometry(1.07, 0.035, 12, 96);
     rimGeo.rotateX(Math.PI / 2);
@@ -397,7 +413,7 @@ export default function BloodEye({
 
       // lids: open angles follow the gaze a little, close together on a blink
       // almond opening; it widens in dread, narrows to a glare when tense
-      const underCloth = lidStyle === "felt";
+      const underCloth = lidStyle === "felt" || lidStyle === "dark";
       const baseUpper = isWindow ? 0.5 : underCloth ? 0.48 : 0.6;
       const baseLower = isWindow ? 0.42 : underCloth ? 0.42 : 0.62;
       // under the cloth the eyeball is always framed by felt: lids never fully retract

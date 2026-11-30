@@ -2546,3 +2546,103 @@ body {
 .blink-overlay--opening .blink-lid--bottom {
   animation-duration: 0.76s;
 }
+
+/* ==========================================================================
+   The eye fused into the table: black roots through the felt
+   ========================================================================== */
+
+.living-eye .eye-roots {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.eye-roots .eye-root {
+  stroke: #3d1514;
+  stroke-width: 0.9;
+  stroke-opacity: 0.55;
+  stroke-linejoin: round;
+}
+
+.eye-roots .eye-root--1 { opacity: 0.92; }
+.eye-roots .eye-root--2 { opacity: 0.8; }
+
+/* the roots throb very slowly, as if something flows through them */
+.eye-roots-body {
+  animation: roots-throb 3.4s ease-in-out infinite;
+}
+
+@keyframes roots-throb {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 1; }
+}
+
+.game-revealed .eye-roots-body {
+  animation-duration: 1.2s;
+}
+
+/* no wrinkle styling anymore; keep the canvas edge melting into the socket */
+.table-eye .blood-eye-canvas {
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 76%, transparent 98%);
+  mask-image: radial-gradient(circle closest-side, #000 76%, transparent 98%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eye-roots-body { animation: none; }
+}
+
+/* compact reveal box — same footprint as the bid box */
+.game-shell .reveal-pot-compact {
+  min-width: 112px;
+  max-width: 132px;
+  padding: 7px 10px 8px;
+  text-align: center;
+}
+
+.reveal-pot-compact .reveal-pot-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--bone);
+  text-shadow: 0 0 14px rgba(212, 42, 51, 0.55);
+}
+
+.reveal-pot-compact .reveal-pot-of {
+  font-size: 13px;
+  color: rgba(233, 223, 200, 0.55);
+}
+
+.game-shell .reveal-pot-compact .reveal-pot-loser {
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--bone);
+}
+
+.reveal-pot-compact .reveal-pot-loser span {
+  color: #f08a84;
+}
+
+/* centre box never outgrows the space the layout reserved for it */
+.game-shell .table-center-bid-box,
+.game-shell .reveal-pot-compact {
+  box-sizing: border-box;
+  max-width: var(--bid-w, 132px);
+  min-width: 0;
+}
+
+.game-shell .table-center-bid-box .table-bid-value {
+  font-size: min(28px, calc(var(--bid-w, 132px) * 0.22));
+}

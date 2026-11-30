@@ -13,38 +13,17 @@ export function RevealPotSummary({ result, bidCount }: RevealPotSummaryProps) {
   const openerLoses = result.actualCount >= bidCount;
   const winnerName = openerLoses ? result.lastBidderName : result.openerName;
 
+  // compact: the full breakdown lives in the result panel below
   return (
-    <div className="reveal-pot-summary space-y-1.5">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200/90">
-        {translate("roundResultTitle")}
+    <div className="reveal-pot-summary reveal-pot-compact" title={winnerName}>
+      <p className="table-center-bid-label">{translate("revealCount")}</p>
+      <p className="reveal-pot-count">
+        <span>{result.actualCount}</span>
+        <span className="reveal-pot-of">/ {bidCount}</span>
       </p>
-      <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-        {translate("cardsRevealed")}
+      <p className="reveal-pot-loser">
+        <span>{translate("revealLoser")}:</span> {result.loserName}
       </p>
-      <p className="text-sm text-slate-200">
-        <span className="text-slate-400">{translate("revealCount")}: </span>
-        <span className="text-lg font-bold text-white">{result.actualCount}</span>
-        <span className="text-slate-500"> / {bidCount}</span>
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
-        <p>
-          <span className="text-red-300/90">{translate("revealLoser")}: </span>
-          <span className="font-bold text-white">{result.loserName}</span>
-        </p>
-        <span className="text-slate-600">·</span>
-        <p>
-          <span className="text-amber-200/90">{translate("revealWinner")}: </span>
-          <span className="font-bold text-white">{winnerName}</span>
-        </p>
-      </div>
-      {result.blindRevivalName ? (
-        <p className="text-[11px] text-amber-100/85">
-          {translate("revealBlindRevival", {
-            blind: result.blindRevivalName,
-            opener: result.openerName,
-          })}
-        </p>
-      ) : null}
     </div>
   );
 }

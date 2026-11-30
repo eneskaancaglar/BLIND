@@ -49,7 +49,19 @@ describe("table layout", () => {
           );
         expect(distToRect(layout.handRect)).toBeGreaterThanOrEqual(eyeR);
         expect(distToRect(layout.bidRect)).toBeGreaterThanOrEqual(eyeR);
-        expect(layout.eye.size).toBeGreaterThanOrEqual(80);
+        expect(layout.eye.size).toBeGreaterThanOrEqual(68);
+        // the bid / reveal box never sits on a fan or the hand
+        for (const seat of layout.seats.slice(1)) {
+          const r = layout.bidRect;
+          const dx = Math.max(r.x - seat.cards.x, 0, seat.cards.x - (r.x + r.w));
+          const dy = Math.max(r.y - seat.cards.y, 0, seat.cards.y - (r.y + r.h));
+          expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(layout.opponentFanRadius);
+        }
+        const hr = layout.handRect;
+        const b = layout.bidRect;
+        const overlapX = Math.min(b.x + b.w, hr.x + hr.w) - Math.max(b.x, hr.x);
+        const overlapY = Math.min(b.y + b.h, hr.y + hr.h) - Math.max(b.y, hr.y);
+        expect(overlapX <= 0 || overlapY <= 0).toBe(true);
         // viewer is bottom centre
         expect(layout.seats[0].avatar.x).toBeCloseTo(w / 2, 0);
         expect(layout.seats[0].avatar.y).toBeGreaterThan(layout.center.y);

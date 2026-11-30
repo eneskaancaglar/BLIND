@@ -154,7 +154,8 @@ export function computeTableLayout(orientation: TableOrientation, seatCount: num
   const inset = railWidth + woodWidth;
   const felt = { x: table.x + inset, y: table.y + inset, w: table.w - 2 * inset, h: table.h - 2 * inset };
   const track = trackFromRect(table);
-  const crowded = seatCount >= 7;
+  // phones (portrait) switch to smaller fans sooner — the felt is narrow
+  const crowded = seatCount >= (orientation === "landscape" ? 7 : 5);
 
   const landscape = orientation === "landscape";
   const opponentCardSize: TableLayout["opponentCardSize"] = crowded ? "xs" : "sm";
@@ -180,13 +181,20 @@ export function computeTableLayout(orientation: TableOrientation, seatCount: num
   const handRect = rectAround(hand.center, hand.width, 100);
   const center = { x: track.cx, y: track.cy - (landscape ? 10 : 18) };
 
-  // ---- the eye: biggest circle on the centre line that touches no cards and no hand
+  // ---- eye + bid box, placed together:
+  // the eye takes the largest radius for which the bid / reveal box still has a
+  // spot clear of every fan, the hand and the felt edge.
   const opponentCards = seats.slice(1).map((seat) => seat.cards);
   const maxR = landscape ? 62 : 58;
   const minR = 34;
+  // a narrow central corridor on crowded phone tables gets a narrower box
+  const bidW = !landscape && crowded ? 100 : 132;
+  const bidH = !landscape && crowded ? 64 : 70;
+  const gap = 14;
+  const preferredY = landscape ? center.y : center.y - 46;
+
   const clearanceAt = (c: Point) => {
     let clear = Math.min(
-      maxR,
       c.y - felt.y - EYE_MARGIN,
       felt.y + felt.h - c.y - EYE_MARGIN,
       distToRect(c, handRect) - EYE_MARGIN
@@ -196,48 +204,63 @@ export function computeTableLayout(orientation: TableOrientation, seatCount: num
     }
     return clear;
   };
-  const preferredY = landscape ? center.y : center.y - 46;
-  let eyeCenter = { x: center.x, y: preferredY };
-  let eyeR = clearanceAt(eyeCenter);
-  for (let y = felt.y + minR; y <= handRect.y; y += 2) {
-    const c = { x: center.x, y };
-    const clear = clearanceAt(c);
-    const better = clear > eyeR + 0.5 || (Math.abs(clear - eyeR) <= 0.5 && Math.abs(y - preferredY) < Math.abs(eyeCenter.y - preferredY));
-    if (better) {
-      eyeR = clear;
-      eyeCenter = c;
-    }
-  }
-  eyeR = Math.max(minR, Math.floor(eyeR));
-  const eye = { center: eyeCenter, size: eyeR * 2, reach: landscape ? 300 : 250 };
 
-  // ---- bid box: first free spot around the eye
-  // room for the larger reveal summary, not just the bid
-  const bidW = 204;
-  const bidH = 84;
-  const gap = 22;
-  const candidates: Point[] = landscape
-    ? [
-        { x: eyeCenter.x + eyeR + gap + bidW / 2, y: eyeCenter.y },
-        { x: eyeCenter.x - eyeR - gap - bidW / 2, y: eyeCenter.y },
-        { x: eyeCenter.x, y: eyeCenter.y + eyeR + gap + bidH / 2 },
-        { x: eyeCenter.x, y: eyeCenter.y - eyeR - gap - bidH / 2 },
-      ]
-    : [
-        { x: eyeCenter.x, y: eyeCenter.y + eyeR + gap + bidH / 2 },
-        { x: eyeCenter.x, y: eyeCenter.y - eyeR - gap - bidH / 2 },
-        { x: eyeCenter.x + eyeR + gap + bidW / 2, y: eyeCenter.y },
-        { x: eyeCenter.x - eyeR - gap - bidW / 2, y: eyeCenter.y },
-      ];
-  const fits = (c: Point, w: number, h: number) => {
+  const boxFits = (c: Point, w: number, h: number, eyeC: Point, eyeRadius: number) => {
     const rect = rectAround(c, w, h);
     if (rect.x < felt.x + 8 || rect.x + rect.w > felt.x + felt.w - 8) return false;
     if (rect.y < felt.y + 6 || rect.y + rect.h > felt.y + felt.h - 6) return false;
     if (rect.y + rect.h > handRect.y && rect.y < handRect.y + handRect.h &&
         rect.x + rect.w > handRect.x && rect.x < handRect.x + handRect.w) return false;
+    if (distToRect(eyeC, rect) < eyeRadius + gap) return false;
     return opponentCards.every((card) => !circleHitsRect(card, opponentFanRadius + 4, rect));
   };
-  const bid = candidates.find((c) => fits(c, bidW, bidH)) ?? candidates[0];
+
+  const preferredDeg = landscape ? 0 : 90;
+  const angleOrder = [0];
+  for (let k = 10; k <= 180; k += 10) angleOrder.push(k, -k);
+
+  const findBid = (eyeC: Point, eyeRadius: number): Point | null => {
+    for (let dist = eyeRadius + gap + bidH / 2; dist <= eyeRadius + gap + bidW / 2 + 220; dist += 6) {
+      for (const offset of angleOrder) {
+        const a = ((preferredDeg + offset) * Math.PI) / 180;
+        const c = { x: eyeC.x + Math.cos(a) * dist, y: eyeC.y + Math.sin(a) * dist };
+        if (boxFits(c, bidW, bidH, eyeC, eyeRadius)) return c;
+      }
+    }
+    return null;
+  };
+
+  // candidate eye centres along the centre line, nearest the preferred spot first
+  const ys: number[] = [];
+  for (let y = felt.y + minR; y <= felt.y + felt.h - minR; y += 2) ys.push(y);
+  ys.sort((a, b) => Math.abs(a - preferredY) - Math.abs(b - preferredY));
+
+  let eyeCenter: Point = { x: center.x, y: preferredY };
+  let eyeR = minR;
+  let bid: Point | null = null;
+  outer: for (let radius = maxR; radius >= minR; radius -= 2) {
+    for (const y of ys) {
+      const c = { x: center.x, y };
+      if (clearanceAt(c) < radius) continue;
+      const spot = findBid(c, radius);
+      if (spot) {
+        eyeCenter = c;
+        eyeR = radius;
+        bid = spot;
+        break outer;
+      }
+    }
+  }
+  if (!bid) {
+    // nothing fits cleanly: keep the eye small at the centre, bid to its side
+    bid = landscape
+      ? { x: eyeCenter.x + eyeR + gap + bidW / 2, y: eyeCenter.y }
+      : { x: eyeCenter.x, y: eyeCenter.y + eyeR + gap + bidH / 2 };
+  }
+  bid = { x: Math.round(bid.x), y: Math.round(bid.y) };
+  const eye = { center: eyeCenter, size: eyeR * 2, reach: landscape ? 300 : 250 };
+  const fits = (c: Point, w: number, h: number) => boxFits(c, w, h, eyeCenter, eyeR);
+
   const bidRect = rectAround(bid, bidW, bidH);
 
   // ---- printed logo opposite the bid box, only where it is free
