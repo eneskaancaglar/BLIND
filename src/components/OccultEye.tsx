@@ -2,6 +2,18 @@
 
 import { useEffect, useId, useRef } from "react";
 
+/** Slightly irregular pupil outline — real pupils are never perfect circles. */
+const PUPIL_PATH = (() => {
+  const N = 36;
+  let d = "";
+  for (let i = 0; i <= N; i += 1) {
+    const a = (i / N) * Math.PI * 2;
+    const r = 5.1 + 0.18 * Math.sin(a * 3 + 0.4) + 0.12 * Math.sin(a * 7 + 1.1);
+    d += `${i === 0 ? "M" : "L"}${(60 + Math.cos(a) * r).toFixed(2)} ${(60 + Math.sin(a) * r).toFixed(2)}`;
+  }
+  return d + "Z";
+})();
+
 /** Radial iris fibres between the pupil and the limbal ring (deterministic). */
 const IRIS_FIBRES = Array.from({ length: 44 }, (_, i) => {
   const a = (i / 44) * Math.PI * 2;
@@ -133,12 +145,21 @@ export function OccultEye({
           <>
             <defs>
               <radialGradient id={`${uid}-iris`} cx="60" cy="60" r="16" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#ff8a3c" />
-                <stop offset="30%" stopColor="#e2341f" />
-                <stop offset="62%" stopColor="#a5101a" />
-                <stop offset="88%" stopColor="#5a050c" />
-                <stop offset="100%" stopColor="#1a0104" />
+                <stop offset="0%" stopColor="#5a6aa8" />
+                <stop offset="32%" stopColor="#323d72" />
+                <stop offset="62%" stopColor="#1d2448" />
+                <stop offset="88%" stopColor="#10142a" />
+                <stop offset="100%" stopColor="#05060c" />
               </radialGradient>
+              <radialGradient id={`${uid}-pupil`} cx="60" cy="60" r="5.6" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#000" />
+                <stop offset="62%" stopColor="#010103" />
+                <stop offset="86%" stopColor="#05070f" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#141a33" stopOpacity="0" />
+              </radialGradient>
+              <filter id={`${uid}-soft`} x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="0.28" />
+              </filter>
             </defs>
             <circle className="occult-eye-iris occult-eye-iris--real" cx="60" cy="60" r="16" style={{ fill: `url(#${uid}-iris)` }} />
             <g className="occult-eye-fibres">
@@ -149,7 +170,12 @@ export function OccultEye({
             {/* collarette around the pupil and the dark limbal ring */}
             <circle cx="60" cy="60" r="7.6" className="occult-eye-collarette" />
             <circle cx="60" cy="60" r="15.4" className="occult-eye-limbus" />
-            <circle className="occult-eye-pupil" cx="60" cy="60" r="5.2" />
+            {/* pupil: irregular soft edge, depth falling to pure black, slow breathing */}
+            <g className="occult-eye-pupil-real">
+              <path d={PUPIL_PATH} style={{ fill: `url(#${uid}-pupil)` }} filter={`url(#${uid}-soft)`} transform="translate(60 60) scale(1.12) translate(-60 -60)" />
+              <path d={PUPIL_PATH} fill="#000" transform="translate(60 60) scale(0.86) translate(-60 -60)" />
+              <path d={PUPIL_PATH} className="occult-eye-pupil-rim" />
+            </g>
             <circle className="occult-eye-glint" cx="55.5" cy="55" r="1.9" />
             <circle className="occult-eye-glint occult-eye-glint--small" cx="64" cy="64.5" r="0.8" />
           </>

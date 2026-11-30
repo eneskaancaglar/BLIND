@@ -2787,3 +2787,50 @@ body {
 .game-revealed .table-eye .occult-eye-iris--real {
   filter: drop-shadow(0 0 6px rgba(255, 50, 50, 0.85));
 }
+
+/* table eye iris in the menu eye's palette: navy, parchment, cold light */
+.game-shell .table-eye .occult-eye-iris--real,
+.game-revealed .table-eye .occult-eye-iris--real {
+  filter: drop-shadow(0 0 3px rgba(159, 179, 217, 0.35));
+}
+
+.game-revealed .table-eye .occult-eye-iris--real {
+  filter: drop-shadow(0 0 6px rgba(159, 179, 217, 0.6));
+}
+
+.game-shell .table-eye .occult-eye-fibres .fibre--light { stroke: #b6c4e6; stroke-opacity: 0.3; }
+.game-shell .table-eye .occult-eye-fibres .fibre--dark { stroke: #05060c; stroke-opacity: 0.5; }
+
+.game-shell .table-eye .occult-eye-collarette {
+  stroke: #d6c6a0;
+  stroke-opacity: 0.5;
+}
+
+.game-shell .table-eye .occult-eye-limbus {
+  stroke: #04050a;
+}
+
+/* a living pupil: never quite still */
+.occult-eye-pupil-real {
+  transform-box: view-box;
+  transform-origin: 60px 60px;
+  animation: pupil-hippus 4.6s ease-in-out infinite;
+}
+
+.occult-eye-pupil-rim {
+  fill: none;
+  stroke: #000;
+  stroke-opacity: 0.6;
+  stroke-width: 0.35;
+}
+
+@keyframes pupil-hippus {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.07); }
+  55% { transform: scale(0.95); }
+  80% { transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occult-eye-pupil-real { animation: none; }
+}
