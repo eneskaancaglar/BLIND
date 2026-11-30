@@ -2665,3 +2665,83 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .eye-roots-ember { animation: none; }
 }
+
+/* ==========================================================================
+   Table eye: 2D sigil that turns to whoever must act
+   ========================================================================== */
+
+.occult-eye--target .occult-eye-lid {
+  animation: eye-lid-blink 6.5s ease-in-out infinite;
+}
+
+.occult-eye--target .occult-eye-gaze {
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.table-eye .occult-eye {
+  filter: drop-shadow(0 0 14px rgba(179, 139, 85, 0.3)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+
+.game-revealed .table-eye .occult-eye {
+  filter: drop-shadow(0 0 18px rgba(212, 42, 51, 0.6)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+
+/* table eye: worked into the felt like the printed logo — copper thread,
+   no white, a slightly darker cloth for the sclera, a glowing blood iris */
+.game-shell .table-eye .occult-eye,
+.game-revealed .table-eye .occult-eye {
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 214, 170, 0.12))
+    drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.55));
+}
+
+.game-shell .table-eye .occult-eye-white {
+  fill: rgba(28, 3, 7, 0.5);
+}
+
+.game-shell .table-eye .occult-eye-outline {
+  stroke: #c9a15f;
+  stroke-opacity: 0.75;
+}
+
+.game-shell .table-eye .occult-eye-ring circle,
+.game-shell .table-eye .occult-eye-ring path,
+.game-shell .table-eye .occult-eye-rays {
+  stroke: #c9a15f;
+  stroke-opacity: 0.45;
+}
+
+.game-shell .table-eye .occult-eye-moons,
+.game-shell .table-eye .occult-eye-diamonds {
+  fill: #c9a15f;
+  fill-opacity: 0.55;
+}
+
+.game-shell .table-eye .occult-eye-moons circle[fill="none"] {
+  fill: none;
+}
+
+.game-shell .table-eye .occult-eye-iris {
+  fill: #8f1219;
+  filter: drop-shadow(0 0 3px rgba(255, 40, 40, 0.55));
+}
+
+.game-shell .table-eye .occult-eye-crescent {
+  fill: #e2c08a;
+  fill-opacity: 0.85;
+}
+
+.game-shell .table-eye .occult-eye-pupil {
+  fill: #0a0102;
+}
+
+.game-shell .table-eye .occult-eye-glint {
+  fill: #ffd9c8;
+  opacity: 0.45;
+}
+
+/* after a reveal the iris burns brighter */
+.game-revealed .table-eye .occult-eye-iris {
+  fill: #c4161f;
+  filter: drop-shadow(0 0 6px rgba(255, 50, 50, 0.85));
+}

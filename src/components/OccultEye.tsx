@@ -8,11 +8,13 @@ type OccultEyeProps = {
    * "watch" blinks and glances around, "follow" blinks and tracks the mouse/finger,
    * "open" plays a one-shot opening, "static" stays open.
    */
-  mode?: "watch" | "follow" | "open" | "static";
+  mode?: "watch" | "follow" | "target" | "open" | "static";
   /** Outer ring of moon phases & runes. */
   ring?: boolean;
   tone?: "brass" | "blood";
   className?: string;
+  /** "target" mode: where to look, as a direction with strength (each axis -1…1) */
+  lookAt?: { x: number; y: number };
 };
 
 /** The BLIND sigil — an almond eye with a crescent pupil, echoing the card back. */
@@ -22,7 +24,14 @@ export function OccultEye({
   ring = true,
   tone = "brass",
   className = "",
+  lookAt,
 }: OccultEyeProps) {
+  const targetStyle =
+    mode === "target" && lookAt
+      ? {
+          transform: `translate(${(Math.max(-1, Math.min(1, lookAt.x)) * 13).toFixed(2)}px, ${(Math.max(-1, Math.min(1, lookAt.y)) * 6).toFixed(2)}px)`,
+        }
+      : undefined;
   const svgRef = useRef<SVGSVGElement>(null);
   const gazeRef = useRef<SVGGElement>(null);
 
@@ -105,7 +114,7 @@ export function OccultEye({
           className="occult-eye-white"
           d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z"
         />
-        <g ref={gazeRef} className="occult-eye-gaze">
+        <g ref={gazeRef} className="occult-eye-gaze" style={targetStyle}>
         <circle className="occult-eye-iris" cx="60" cy="60" r="16" />
         {/* crescent pupil like the card back */}
         <path

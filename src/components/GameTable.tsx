@@ -15,7 +15,8 @@ import { RevealPotSummary } from "./RevealPotSummary";
 import { SoundToggle } from "./SoundToggle";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { HorrorAtmosphere } from "./HorrorAtmosphere";
-import { LivingEye, type EyeGaze } from "./LivingEye";
+import type { EyeGaze } from "./LivingEye";
+import { OccultEye } from "./OccultEye";
 import { RealisticTable } from "./RealisticTable";
 
 type GameTableProps = {
@@ -213,6 +214,7 @@ export function GameTable({
   const isRevealed = room.phase === "revealed" && Boolean(revealResult);
 
   // The eye looks at whoever must act — or, after a reveal, at the loser.
+  // (2D sigil: a direction for the iris; the local player sits straight below.)
   const eyeTargetId =
     room.status === "finished"
       ? null
@@ -234,6 +236,16 @@ export function GameTable({
       reach: tableLayout.eye.reach,
     };
   })();
+  const eyeLook: { x: number; y: number } | null =
+    eyeGaze.kind === "viewer"
+      ? { x: 0, y: 1 }
+      : eyeGaze.kind === "point"
+        ? (() => {
+            const dist = Math.hypot(eyeGaze.x, eyeGaze.y) || 1;
+            const strength = Math.min(1, dist / (eyeGaze.reach ?? 250));
+            return { x: (eyeGaze.x / dist) * strength, y: (eyeGaze.y / dist) * strength };
+          })()
+        : null;
 
   function renderCenterPot() {
     if (room.phase === "revealed" && revealResult) {
@@ -342,13 +354,11 @@ export function GameTable({
               aria-hidden
               style={{ left: `${eyeCenter.x}%`, top: `${eyeCenter.y}%` }}
             >
-              <LivingEye
-                size={tableLayout.eye.size}
-                gaze={eyeGaze}
-                mood={isRevealed ? "dread" : isMyTurn && isBiddingPhase ? "tense" : "calm"}
-                renderScale={tableScale}
-                lidStyle="felt"
-                roots
+              <OccultEye
+                size={Math.round(tableLayout.eye.size * 1.12)}
+                mode={eyeLook ? "target" : "watch"}
+                lookAt={eyeLook ?? undefined}
+                tone={isRevealed ? "blood" : "brass"}
               />
             </div>
 
