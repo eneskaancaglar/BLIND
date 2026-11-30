@@ -1,0 +1,2330 @@
+/* ==========================================================================
+   BLIND — Horror theme layer
+   "Masada gördüklerinden değil, görmediklerinden kork."
+   Loaded after globals.css; overrides the gold/black casino look with the
+   occult palette of the deck: abyss navy, bone parchment, tarnished brass,
+   and blood.
+   ========================================================================== */
+
+:root {
+  --abyss: #04050a;
+  --ink: #0a0d18;
+  --navy: #141a33;
+  --navy-hi: #232b52;
+  --bone: #e9dfc8;
+  --bone-dim: rgba(233, 223, 200, 0.62);
+  --parchment: #d6c6a0;
+  --brass: #b38b55;
+  --brass-hi: #e2c08a;
+  --brass-dim: rgba(179, 139, 85, 0.32);
+  --brass-faint: rgba(179, 139, 85, 0.14);
+  --blood: #8f1219;
+  --blood-deep: #3b0609;
+  --blood-hi: #d42a33;
+  --ghost: #9fb3d9;
+
+  --font-display: "Cinzel", Georgia, serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+
+  /* re-point the old tokens so legacy rules inherit the new palette */
+  --gold: var(--brass);
+  --gold-light: var(--bone);
+  --gold-dim: var(--brass-dim);
+  --gold-muted: var(--brass-faint);
+  --gold-bg: rgba(179, 139, 85, 0.1);
+  --surface-dark: rgba(7, 9, 18, 0.96);
+  --surface-panel: rgba(10, 13, 26, 0.82);
+  --text-cream: var(--bone);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html,
+body {
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 0%, #10142a 0%, var(--abyss) 60%) fixed,
+    var(--abyss);
+  color: var(--bone);
+}
+
+body {
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+::selection {
+  background: var(--blood);
+  color: var(--bone);
+}
+
+/* --------------------------------------------------------------------------
+   Atmosphere layers
+   -------------------------------------------------------------------------- */
+
+.horror-atmos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.horror-candle-light {
+  position: absolute;
+  left: 50%;
+  top: -18%;
+  width: 140%;
+  height: 75%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(255, 170, 90, 0.16) 0%,
+    rgba(200, 90, 40, 0.06) 40%,
+    transparent 70%
+  );
+  animation: candle-flicker 5.3s steps(1, end) infinite, candle-sway 9s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
+.horror-fog {
+  position: absolute;
+  left: -50%;
+  width: 200%;
+  height: 60%;
+  opacity: 0.55;
+  background:
+    radial-gradient(ellipse 18% 40% at 12% 60%, rgba(150, 165, 200, 0.12), transparent 70%),
+    radial-gradient(ellipse 22% 35% at 34% 40%, rgba(130, 145, 190, 0.1), transparent 70%),
+    radial-gradient(ellipse 20% 45% at 58% 65%, rgba(150, 160, 200, 0.12), transparent 70%),
+    radial-gradient(ellipse 24% 38% at 82% 45%, rgba(130, 140, 185, 0.1), transparent 70%);
+  filter: blur(18px);
+  will-change: transform;
+}
+
+.horror-fog--a {
+  bottom: -12%;
+  animation: fog-drift 46s linear infinite;
+}
+
+.horror-fog--b {
+  bottom: 18%;
+  opacity: 0.32;
+  animation: fog-drift 72s linear infinite reverse;
+}
+
+.horror-eyes {
+  position: absolute;
+  inset: 0;
+}
+
+.horror-eye-pair {
+  position: absolute;
+  display: flex;
+  gap: calc(9px * var(--eye-scale, 1));
+  opacity: 0;
+  transform: scale(var(--eye-scale, 1));
+  animation-name: eyes-in-the-dark;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.horror-eye-pair i {
+  display: block;
+  width: 9px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, #ffd9a0 0%, #e0452e 45%, transparent 75%);
+  box-shadow: 0 0 8px 2px rgba(220, 60, 40, 0.55);
+  transform-origin: center;
+  animation: inherit;
+  animation-name: eye-blink;
+}
+
+.horror-embers {
+  position: absolute;
+  inset: 0;
+}
+
+.horror-ember {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 50%;
+  background: #ff9a5a;
+  box-shadow: 0 0 6px 2px rgba(255, 110, 50, 0.6);
+  opacity: 0;
+  animation-name: ember-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* the light fails for a heartbeat every ~half minute */
+.horror-flash {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  animation: light-fail 31s linear infinite;
+  animation-delay: 7s;
+}
+
+.horror-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.72) 100%);
+  transition: background 0.8s ease;
+}
+
+.horror-atmos--tense .horror-vignette {
+  background: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 38%, rgba(70, 4, 10, 0.7) 100%);
+  animation: vignette-heartbeat 1.05s ease-in-out infinite;
+}
+
+.horror-atmos--dread .horror-vignette {
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 30%, rgba(90, 4, 12, 0.85) 100%);
+}
+
+.horror-atmos--dread .horror-candle-light {
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(255, 60, 50, 0.16) 0%,
+    rgba(150, 20, 20, 0.08) 40%,
+    transparent 70%
+  );
+}
+
+.horror-grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  animation: grain-shift 0.9s steps(4) infinite;
+}
+
+@keyframes candle-flicker {
+  0% { opacity: 1; }
+  7% { opacity: 0.82; }
+  9% { opacity: 1; }
+  33% { opacity: 0.94; }
+  34% { opacity: 0.7; }
+  36% { opacity: 1; }
+  61% { opacity: 0.88; }
+  80% { opacity: 1; }
+  81% { opacity: 0.76; }
+  83% { opacity: 0.98; }
+}
+
+@keyframes candle-sway {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(calc(-50% + 14px)) scale(1.05); }
+}
+
+@keyframes fog-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+
+@keyframes eyes-in-the-dark {
+  0%, 62% { opacity: 0; }
+  68% { opacity: 0.9; }
+  86% { opacity: 0.9; }
+  92%, 100% { opacity: 0; }
+}
+
+@keyframes eye-blink {
+  0%, 74% { transform: scaleY(1); }
+  75% { transform: scaleY(0.1); }
+  77% { transform: scaleY(1); }
+}
+
+@keyframes ember-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  10% { opacity: 0.9; }
+  50% { transform: translate(18px, -45vh) scale(0.8); }
+  80% { opacity: 0.4; }
+  100% { opacity: 0; transform: translate(-10px, -95vh) scale(0.3); }
+}
+
+@keyframes light-fail {
+  0%, 95% { opacity: 0; }
+  95.4% { opacity: 0.55; }
+  95.8% { opacity: 0.1; }
+  96.2% { opacity: 0.7; }
+  97% { opacity: 0; }
+}
+
+@keyframes vignette-heartbeat {
+  0%, 100% { opacity: 0.85; }
+  14% { opacity: 1; }
+  28% { opacity: 0.88; }
+  42% { opacity: 1; }
+}
+
+@keyframes grain-shift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-5%, 3%); }
+  50% { transform: translate(4%, -4%); }
+  75% { transform: translate(-3%, -2%); }
+  100% { transform: translate(2%, 5%); }
+}
+
+/* --------------------------------------------------------------------------
+   The Eye sigil
+   -------------------------------------------------------------------------- */
+
+.occult-eye {
+  overflow: visible;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(179, 139, 85, 0.25));
+}
+
+.occult-eye * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.occult-eye-ring,
+.occult-eye-rays {
+  stroke: var(--brass);
+}
+
+.occult-eye-ring circle,
+.occult-eye-ring path {
+  stroke: var(--brass);
+}
+
+.occult-eye-moons,
+.occult-eye-diamonds {
+  fill: var(--brass);
+}
+
+.occult-eye-moons circle[fill="none"] {
+  fill: none;
+}
+
+.occult-eye-ring {
+  transform-box: view-box;
+  animation: sigil-turn 60s linear infinite;
+}
+
+.occult-eye-white {
+  fill: var(--bone);
+}
+
+.occult-eye-iris {
+  fill: var(--navy);
+}
+
+.occult-eye-crescent {
+  fill: var(--parchment);
+}
+
+.occult-eye-pupil {
+  fill: #05060c;
+}
+
+.occult-eye-glint {
+  fill: #fff;
+  opacity: 0.8;
+}
+
+.occult-eye-outline {
+  stroke: #2a2214;
+}
+
+.occult-eye--blood {
+  filter: drop-shadow(0 0 14px rgba(212, 42, 51, 0.55));
+}
+
+.occult-eye--blood .occult-eye-iris {
+  fill: var(--blood);
+}
+
+.occult-eye--blood .occult-eye-crescent {
+  fill: #f3b3a0;
+}
+
+.occult-eye--blood .occult-eye-white {
+  fill: #eedcc8;
+}
+
+.occult-eye--blood .occult-eye-ring circle,
+.occult-eye--blood .occult-eye-ring path,
+.occult-eye--blood .occult-eye-rays {
+  stroke: var(--blood-hi);
+}
+
+.occult-eye--blood .occult-eye-moons,
+.occult-eye--blood .occult-eye-diamonds {
+  fill: var(--blood-hi);
+}
+
+.occult-eye--watch .occult-eye-lid {
+  animation: eye-lid-blink 6.5s ease-in-out infinite;
+}
+
+.occult-eye--watch .occult-eye-iris,
+.occult-eye--watch .occult-eye-crescent,
+.occult-eye--watch .occult-eye-pupil,
+.occult-eye--watch .occult-eye-glint {
+  animation: eye-look 11s ease-in-out infinite;
+}
+
+.occult-eye--open .occult-eye-lid {
+  animation: eye-lid-open 1.3s var(--ease-out-expo) both;
+}
+
+.occult-eye--open .occult-eye-pupil {
+  animation: pupil-dilate 1.6s ease-out 0.4s both;
+}
+
+.occult-eye--open .occult-eye-rays {
+  animation: rays-in 1.4s ease-out 0.3s both;
+}
+
+@keyframes sigil-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes eye-lid-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.04); }
+  96% { transform: scaleY(1); }
+}
+
+@keyframes eye-look {
+  0%, 18%, 100% { transform: translate(0, 0); }
+  24%, 40% { transform: translate(-5px, 1px); }
+  48%, 62% { transform: translate(5px, -1px); }
+  70%, 82% { transform: translate(0, 2px); }
+}
+
+@keyframes eye-lid-open {
+  0% { transform: scaleY(0.02); opacity: 0.2; }
+  35% { transform: scaleY(0.02); opacity: 1; }
+  55% { transform: scaleY(0.4); }
+  62% { transform: scaleY(0.25); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes pupil-dilate {
+  0% { transform: scale(1.8); }
+  100% { transform: scale(1); }
+}
+
+@keyframes rays-in {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* --------------------------------------------------------------------------
+   Loading
+   -------------------------------------------------------------------------- */
+
+.horror-loading {
+  background: radial-gradient(ellipse at 50% 40%, #10142a 0%, var(--abyss) 70%);
+}
+
+.horror-loading-eye {
+  width: 56px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #05060c 0 18%, var(--navy) 19% 38%, var(--bone) 40% 100%);
+  box-shadow: 0 0 24px rgba(179, 139, 85, 0.35);
+  animation: eye-lid-blink 2.4s ease-in-out infinite;
+}
+
+.horror-loading-text {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+  animation: text-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes text-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   Home & lobby
+   -------------------------------------------------------------------------- */
+
+.home-shell {
+  background: var(--abyss);
+}
+
+.home-room-bg-img {
+  filter: brightness(0.55) contrast(1.15) saturate(0.45);
+}
+
+.home-room-overlay {
+  z-index: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 12, 30, 0.35) 0%, rgba(4, 5, 12, 0.6) 40%, rgba(2, 2, 6, 0.92) 100%),
+    radial-gradient(ellipse 80% 40% at 50% 100%, rgba(90, 8, 14, 0.25), transparent 70%);
+}
+
+.home-shell > .horror-atmos {
+  z-index: 1;
+}
+
+.home-shell > .relative,
+.home-shell > .home-footer-bar,
+.home-shell > .home-creator-credit {
+  z-index: 10;
+}
+
+.home-brand-wrap {
+  position: relative;
+  padding-top: 0.5rem;
+}
+
+.home-brand-eye {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.4rem;
+  animation: brand-rise 1.6s var(--ease-out-expo) both;
+}
+
+.home-brand-title {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 16vw, 4.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: var(--bone);
+  text-shadow:
+    0 0 18px rgba(212, 42, 51, 0.35),
+    0 0 42px rgba(143, 18, 25, 0.35),
+    0 6px 24px rgba(0, 0, 0, 0.8);
+  animation: brand-rise 1.6s var(--ease-out-expo) 0.15s both, title-flicker 7s steps(1, end) 2s infinite;
+}
+
+/* chromatic glitch echo that tears through the title now and then */
+.home-brand-title::before,
+.home-brand-title::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  text-indent: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.home-brand-title::before {
+  color: var(--blood-hi);
+  animation: glitch-a 7s steps(1, end) 2s infinite;
+}
+
+.home-brand-title::after {
+  color: var(--ghost);
+  animation: glitch-b 7s steps(1, end) 2s infinite;
+}
+
+.home-brand-line {
+  width: 7rem;
+  height: 1px;
+  margin: 1rem auto 0.8rem;
+  background: linear-gradient(90deg, transparent, var(--blood-hi), transparent);
+  box-shadow: 0 0 10px rgba(212, 42, 51, 0.6);
+  animation: line-grow 1.4s var(--ease-out-expo) 0.5s both;
+}
+
+.home-brand-tagline {
+  margin-top: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--bone-dim);
+  animation: fade-up 1s ease 0.5s both;
+}
+
+@keyframes brand-rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes line-grow {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes title-flicker {
+  0% { opacity: 1; }
+  42% { opacity: 0.35; }
+  43% { opacity: 1; }
+  44% { opacity: 0.5; }
+  45% { opacity: 1; }
+  88% { opacity: 0.7; }
+  89% { opacity: 1; }
+}
+
+@keyframes glitch-a {
+  0%, 100% { opacity: 0; transform: none; }
+  42% { opacity: 0.8; transform: translate(-4px, 1px); clip-path: inset(10% 0 55% 0); }
+  44% { opacity: 0.8; transform: translate(3px, -1px); clip-path: inset(60% 0 8% 0); }
+  45% { opacity: 0; }
+}
+
+@keyframes glitch-b {
+  0%, 100% { opacity: 0; transform: none; }
+  42% { opacity: 0.6; transform: translate(4px, -1px); clip-path: inset(50% 0 20% 0); }
+  44% { opacity: 0.6; transform: translate(-3px, 2px); clip-path: inset(5% 0 70% 0); }
+  45% { opacity: 0; }
+}
+
+.home-shell .space-y-5 > *,
+.home-shell > .relative > .home-panel,
+.home-shell > .relative > .home-panel-light,
+.home-shell > .relative > section {
+  animation: fade-up 0.8s var(--ease-out-expo) both;
+}
+
+.home-shell .space-y-5 > *:nth-child(1) { animation-delay: 0.35s; }
+.home-shell .space-y-5 > *:nth-child(2) { animation-delay: 0.42s; }
+.home-shell .space-y-5 > *:nth-child(3) { animation-delay: 0.49s; }
+.home-shell .space-y-5 > *:nth-child(4) { animation-delay: 0.56s; }
+.home-shell .space-y-5 > *:nth-child(5) { animation-delay: 0.63s; }
+.home-shell .space-y-5 > *:nth-child(n + 6) { animation-delay: 0.7s; }
+
+/* Panels: blackened glass with a tarnished brass hairline and corner marks */
+.home-panel,
+.home-panel-light,
+.home-avatar-panel,
+.theme-modal-panel {
+  position: relative;
+  border: 1px solid var(--brass-faint);
+  border-radius: 3px;
+  background: linear-gradient(170deg, rgba(16, 20, 40, 0.82) 0%, rgba(6, 8, 16, 0.9) 100%);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(233, 223, 200, 0.05);
+  backdrop-filter: blur(10px);
+}
+
+.home-panel::before,
+.home-panel-light::before,
+.home-avatar-panel::before,
+.theme-modal-panel::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--brass), var(--brass)) top left / 10px 1px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) top left / 1px 10px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) top right / 10px 1px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) top right / 1px 10px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) bottom left / 10px 1px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) bottom left / 1px 10px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) bottom right / 10px 1px no-repeat,
+    linear-gradient(var(--brass), var(--brass)) bottom right / 1px 10px no-repeat;
+  opacity: 0.55;
+}
+
+.home-panel-light {
+  background: linear-gradient(170deg, rgba(12, 15, 30, 0.72) 0%, rgba(5, 6, 12, 0.82) 100%);
+}
+
+.home-shell .text-slate-300,
+.home-shell .text-slate-200\/90,
+.home-shell .text-slate-400 {
+  color: var(--bone-dim);
+}
+
+.home-shell .text-sm.font-medium,
+.home-panel > p:first-child {
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.home-input {
+  border: 1px solid var(--brass-faint);
+  border-radius: 2px;
+  background: rgba(2, 3, 8, 0.6);
+  color: var(--bone);
+  font-family: var(--font-serif);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.home-input::placeholder {
+  color: rgba(233, 223, 200, 0.28);
+  font-style: italic;
+}
+
+.home-input:focus {
+  border-color: var(--blood-hi);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(212, 42, 51, 0.3),
+    0 0 22px rgba(212, 42, 51, 0.18);
+}
+
+/* Buttons */
+.home-btn-join,
+.home-btn-create,
+.home-btn-start,
+.home-btn-danger {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition:
+    transform 0.18s var(--ease-out-back),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease,
+    color 0.3s ease;
+}
+
+.home-btn-join {
+  border: 1px solid var(--brass-dim);
+  background: linear-gradient(180deg, rgba(35, 43, 82, 0.55) 0%, rgba(12, 15, 30, 0.85) 100%);
+  color: var(--brass-hi);
+  box-shadow: inset 0 1px 0 rgba(226, 192, 138, 0.12), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.home-btn-join:hover:not(:disabled) {
+  border-color: var(--brass-hi);
+  background: linear-gradient(180deg, rgba(45, 55, 104, 0.7) 0%, rgba(16, 20, 40, 0.9) 100%);
+  color: var(--bone);
+  box-shadow: inset 0 1px 0 rgba(226, 192, 138, 0.2), 0 0 24px rgba(179, 139, 85, 0.2);
+}
+
+.home-btn-create,
+.home-btn-start {
+  border: 1px solid rgba(212, 42, 51, 0.55);
+  background: linear-gradient(180deg, #7a0f16 0%, #4a070c 55%, #2a0407 100%);
+  color: var(--bone);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 160, 150, 0.18),
+    0 8px 24px rgba(90, 6, 12, 0.45);
+}
+
+.home-btn-create:hover:not(:disabled),
+.home-btn-start:hover:not(:disabled) {
+  border-color: var(--blood-hi);
+  background: linear-gradient(180deg, #951520 0%, #5c0a10 55%, #320509 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 160, 150, 0.25),
+    0 0 32px rgba(212, 42, 51, 0.4);
+}
+
+/* slow light sweep over the primary blood buttons */
+.home-btn-create::after,
+.home-btn-start::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 220, 200, 0.16) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: btn-sheen 5.5s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+
+@keyframes btn-sheen {
+  0%, 70% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.home-btn-danger {
+  border: 1px solid rgba(212, 42, 51, 0.5);
+  background: linear-gradient(180deg, #2a0508 0%, #170305 100%);
+  color: #f0a8a0;
+}
+
+.home-btn-danger:hover:not(:disabled) {
+  border-color: var(--blood-hi);
+  background: linear-gradient(180deg, #4a0910 0%, #22040a 100%);
+  color: var(--bone);
+}
+
+.home-btn-join:active:not(:disabled),
+.home-btn-create:active:not(:disabled),
+.home-btn-start:active:not(:disabled),
+.home-btn-danger:active:not(:disabled),
+.home-chip:active:not(:disabled),
+.home-footer-btn:active {
+  transform: scale(0.97);
+}
+
+.home-chip {
+  border-radius: 2px;
+  border: 1px solid var(--brass-faint);
+  background: rgba(4, 6, 14, 0.55);
+  color: var(--bone-dim);
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  transition: all 0.22s ease;
+}
+
+.home-chip:hover:not(.home-chip-active) {
+  border-color: var(--brass-dim);
+  background: rgba(20, 26, 51, 0.6);
+  color: var(--bone);
+}
+
+.home-chip-active,
+.home-chip.home-chip-active {
+  border-color: var(--blood-hi) !important;
+  background: linear-gradient(180deg, rgba(122, 15, 22, 0.6), rgba(58, 6, 10, 0.7)) !important;
+  color: var(--bone) !important;
+  box-shadow: 0 0 16px rgba(212, 42, 51, 0.25), inset 0 1px 0 rgba(255, 160, 150, 0.15) !important;
+}
+
+.home-alert-error {
+  border-radius: 2px;
+  border: 1px solid rgba(212, 42, 51, 0.5);
+  background: rgba(59, 6, 9, 0.7);
+  color: #f6c3bd;
+  animation: alert-shake 0.45s ease;
+}
+
+.home-alert-info {
+  border-radius: 2px;
+  border: 1px solid var(--brass-dim);
+  background: rgba(10, 13, 24, 0.7);
+  color: var(--bone);
+}
+
+@keyframes alert-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.home-footer-bar {
+  border-top: 1px solid var(--brass-faint);
+}
+
+.home-footer-btn {
+  border-radius: 2px;
+  border: 1px solid var(--brass-faint);
+  background: rgba(4, 6, 14, 0.6);
+  color: var(--bone-dim);
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  transition: all 0.22s ease;
+}
+
+.home-footer-btn:hover {
+  border-color: var(--brass-dim);
+  background: rgba(20, 26, 51, 0.7);
+  color: var(--bone);
+}
+
+.home-creator-line {
+  font-family: var(--font-display);
+  color: rgba(233, 223, 200, 0.32);
+}
+
+.home-floater {
+  opacity: 0.18;
+  filter: blur(0.5px) brightness(0.7);
+}
+
+/* Avatar picker accents */
+.avatar-picker-title,
+.avatar-picker-sheet-title,
+.avatar-picker-name {
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+  color: var(--bone);
+}
+
+.avatar-picker-option-active,
+.avatar-pick-btn-active {
+  border-color: var(--blood-hi) !important;
+  box-shadow: 0 0 0 2px rgba(212, 42, 51, 0.35), 0 0 18px rgba(212, 42, 51, 0.35) !important;
+}
+
+.avatar-picker-sheet,
+.avatar-picker-modal > div {
+  background: linear-gradient(170deg, #10142a 0%, #05060c 100%);
+  border-color: var(--brass-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Game shell, header, dock
+   -------------------------------------------------------------------------- */
+
+.game-shell {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 38%, #161c38 0%, #090b17 50%, var(--abyss) 85%);
+}
+
+.game-shell > .horror-atmos {
+  z-index: 0;
+}
+
+.game-shell .game-header {
+  z-index: 20;
+  background: linear-gradient(180deg, rgba(5, 6, 12, 0.96), rgba(8, 10, 20, 0.82));
+  border-bottom: 1px solid var(--brass-faint);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+.game-shell .game-header .text-slate-200 {
+  color: var(--bone);
+}
+
+.game-shell .game-header .text-slate-500 {
+  color: rgba(233, 223, 200, 0.4);
+}
+
+.game-shell.game-layout .game-dock-fixed {
+  z-index: 6;
+  border-top: 1px solid var(--brass-faint);
+  background:
+    linear-gradient(180deg, rgba(10, 13, 26, 0.94) 0%, rgba(3, 4, 9, 0.98) 100%);
+  box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.6);
+}
+
+.game-shell.game-my-turn .game-dock-fixed {
+  border-top-color: rgba(212, 42, 51, 0.55);
+  box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.6), 0 -1px 24px rgba(212, 42, 51, 0.25);
+}
+
+.your-turn-banner {
+  margin: 2px 0 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #f08a84;
+  text-shadow: 0 0 12px rgba(212, 42, 51, 0.7);
+  animation: text-breathe 1.05s ease-in-out infinite, fade-up 0.5s ease both;
+}
+
+/* --------------------------------------------------------------------------
+   Table
+   -------------------------------------------------------------------------- */
+
+.game-shell .table-felt-img {
+  filter: brightness(0.8) contrast(1.1) saturate(0.55);
+}
+
+.game-shell .table-felt-clip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 48%, rgba(35, 43, 82, 0.35), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
+  mix-blend-mode: normal;
+  pointer-events: none;
+}
+
+.table-sigil {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  opacity: 0.1;
+  pointer-events: none;
+  transition: opacity 1s ease, filter 1s ease;
+  mix-blend-mode: luminosity;
+}
+
+.game-revealed .table-sigil {
+  opacity: 0.22;
+  animation: sigil-pulse 2.4s ease-in-out infinite;
+}
+
+.game-my-turn .table-sigil {
+  opacity: 0.14;
+}
+
+@keyframes sigil-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.06); }
+}
+
+/* candles on the felt corners */
+.table-candle {
+  position: absolute;
+  z-index: 3;
+  width: 7px;
+  height: 18px;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(90deg, #b9ab8c, #efe5cc 45%, #a69779);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.table-candle--l { left: 9%; top: 7%; }
+.table-candle--r { right: 9%; top: 7%; }
+
+.table-candle::before {
+  /* pool of light */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -40%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 170, 90, 0.2) 0%, rgba(255, 120, 60, 0.06) 40%, transparent 70%);
+  animation: candle-flicker 3.7s steps(1, end) infinite;
+}
+
+.table-candle i {
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  width: 6px;
+  height: 11px;
+  margin-left: -3px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(ellipse at 50% 75%, #fff6d8 0%, #ffcc66 35%, #ff7a2a 70%, transparent 100%);
+  box-shadow: 0 0 10px 3px rgba(255, 150, 60, 0.45);
+  transform-origin: 50% 100%;
+  animation: flame-dance 1.6s ease-in-out infinite alternate;
+}
+
+.table-candle--r i {
+  animation-duration: 1.9s;
+  animation-delay: -0.6s;
+}
+
+@keyframes flame-dance {
+  0% { transform: scale(1, 1) rotate(-2deg); }
+  30% { transform: scale(0.92, 1.12) rotate(3deg); }
+  60% { transform: scale(1.05, 0.94) rotate(-1deg); }
+  100% { transform: scale(0.96, 1.08) rotate(2deg); }
+}
+
+.game-shell .table-center-bid-box {
+  min-width: 84px;
+  padding: 8px 12px 9px;
+  border: 0;
+  border-top: 1px solid rgba(212, 42, 51, 0.45);
+  border-bottom: 1px solid rgba(212, 42, 51, 0.45);
+  background: radial-gradient(ellipse at 50% 50%, rgba(10, 4, 8, 0.82), rgba(4, 5, 10, 0.55));
+  box-shadow: 0 0 28px rgba(0, 0, 0, 0.6);
+  animation: bid-arrive 0.55s var(--ease-out-back) both;
+}
+
+.table-center-bid-label {
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.3em;
+  color: rgba(233, 223, 200, 0.55);
+}
+
+.table-bid-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--bone);
+  text-shadow: 0 0 14px rgba(212, 42, 51, 0.55);
+}
+
+.table-bid-times {
+  font-family: var(--font-display);
+  color: var(--blood-hi);
+}
+
+@keyframes bid-arrive {
+  0% { opacity: 0; transform: scale(1.5); filter: blur(6px); }
+  60% { opacity: 1; filter: blur(0); }
+  100% { transform: scale(1); }
+}
+
+.reveal-pot-summary {
+  padding: 8px 10px;
+  border-top: 1px solid rgba(212, 42, 51, 0.4);
+  border-bottom: 1px solid rgba(212, 42, 51, 0.4);
+  background: radial-gradient(ellipse at 50% 50%, rgba(10, 3, 6, 0.88), rgba(4, 5, 10, 0.6));
+  animation: bid-arrive 0.6s var(--ease-out-back) 0.4s both;
+}
+
+.reveal-pot-summary > p:first-child {
+  font-family: var(--font-display);
+  color: #f08a84 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Seats & avatars
+   -------------------------------------------------------------------------- */
+
+.game-shell .player-avatar {
+  position: relative;
+  border: 1px solid rgba(179, 139, 85, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8), 0 0 0 3px rgba(4, 5, 10, 0.8);
+  transition: box-shadow 0.4s ease, border-color 0.4s ease, transform 0.4s var(--ease-out-back);
+}
+
+.game-shell .player-avatar-turn {
+  border-color: var(--blood-hi);
+  transform: translateZ(10px) scale(1.06);
+  box-shadow:
+    0 0 0 3px rgba(4, 5, 10, 0.9),
+    0 0 0 4px rgba(212, 42, 51, 0.7),
+    0 0 26px 4px rgba(212, 42, 51, 0.45);
+  animation: turn-aura 1.05s ease-in-out infinite;
+}
+
+@keyframes turn-aura {
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px rgba(4, 5, 10, 0.9),
+      0 0 0 4px rgba(212, 42, 51, 0.6),
+      0 0 18px 2px rgba(212, 42, 51, 0.35);
+  }
+  15% {
+    box-shadow:
+      0 0 0 3px rgba(4, 5, 10, 0.9),
+      0 0 0 5px rgba(212, 42, 51, 0.95),
+      0 0 32px 6px rgba(212, 42, 51, 0.6);
+  }
+  30% {
+    box-shadow:
+      0 0 0 3px rgba(4, 5, 10, 0.9),
+      0 0 0 4px rgba(212, 42, 51, 0.7),
+      0 0 22px 3px rgba(212, 42, 51, 0.4);
+  }
+  45% {
+    box-shadow:
+      0 0 0 3px rgba(4, 5, 10, 0.9),
+      0 0 0 5px rgba(212, 42, 51, 0.9),
+      0 0 28px 5px rgba(212, 42, 51, 0.55);
+  }
+}
+
+/* rotating rune ring around whoever holds the turn */
+.game-shell .seat-avatar-on-table.opponent-seat-turn::before,
+.table-local-seat--turn::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 50%;
+  border: 1px dashed rgba(212, 42, 51, 0.7);
+  outline: 1px solid rgba(212, 42, 51, 0.18);
+  outline-offset: 4px;
+  animation: sigil-turn 9s linear infinite;
+  pointer-events: none;
+}
+
+.table-local-seat--turn::before {
+  top: 30px;
+}
+
+.game-shell .seat-name-tag,
+.table-local-name {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  background: rgba(3, 4, 9, 0.88);
+}
+
+.table-local-name {
+  background: none;
+}
+
+.seat-card-count {
+  border: 1px solid rgba(212, 42, 51, 0.6);
+  background: radial-gradient(circle, #4a070c, #1c0305);
+  color: var(--bone);
+  font-family: var(--font-display);
+  box-shadow: 0 0 8px rgba(212, 42, 51, 0.4);
+}
+
+/* BLIND: the avatar loses its colour and gains a blindfold */
+.seat-is-blind .player-avatar-img {
+  filter: grayscale(1) brightness(0.55) contrast(1.2);
+}
+
+.seat-is-blind .player-avatar::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 34%;
+  height: 17%;
+  background: linear-gradient(180deg, #5a0a10, #2a0407);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  transform: rotate(-9deg);
+  animation: blindfold-tie 0.8s var(--ease-out-expo) both;
+}
+
+@keyframes blindfold-tie {
+  from { transform: rotate(-9deg) scaleX(0); transform-origin: left; }
+  to { transform: rotate(-9deg) scaleX(1); }
+}
+
+.game-shell .opponent-seat-eliminated {
+  opacity: 0.3;
+  filter: grayscale(1) blur(0.4px);
+  animation: taken-by-dark 1.6s ease both;
+}
+
+@keyframes taken-by-dark {
+  from { opacity: 1; filter: grayscale(0) blur(0); }
+  to { opacity: 0.3; filter: grayscale(1) blur(0.4px); }
+}
+
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
+
+.card-scene {
+  position: relative;
+}
+
+.game-shell .card-body-flat {
+  filter: drop-shadow(1px 4px 3px rgba(0, 0, 0, 0.75));
+}
+
+/* deal: cards are thrown from the dark centre of the table */
+@keyframes card-deal-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-110px) rotate(-24deg) scale(0.5);
+    filter: blur(3px) brightness(0.4);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(4px) rotate(2deg) scale(1.04);
+    filter: blur(0) brightness(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+.card-deal-in {
+  animation: card-deal-in 0.5s var(--ease-out-expo) both;
+}
+
+/* your own hand reacts to the touch */
+.game-shell .table-player-hand .card-scene {
+  pointer-events: auto;
+  transition: transform 0.25s var(--ease-out-back), filter 0.25s ease;
+}
+
+.game-shell .table-player-hand .card-scene:not(.card-deal-in):hover {
+  transform: translateY(-12px) scale(1.06);
+  filter: drop-shadow(0 0 10px rgba(179, 139, 85, 0.35));
+  z-index: 50;
+}
+
+/* reveal flip */
+.card-flip {
+  perspective: 700px;
+}
+
+.card-flip-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: card-flip-reveal 0.8s var(--ease-out-expo) var(--flip-delay, 0s) both;
+}
+
+.card-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-flip-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes card-flip-reveal {
+  0% { transform: rotateY(180deg) translateY(0) scale(1); }
+  45% { transform: rotateY(95deg) translateY(-8px) scale(1.14); }
+  100% { transform: rotateY(0deg) translateY(0) scale(1); }
+}
+
+/* matching cards rise and bleed light; the rest sink into the dark */
+.card-bid-highlight.card-scene-flat {
+  outline: none;
+  animation: card-match-rise 0.5s var(--ease-out-back) calc(var(--flip-delay, 0s) + 0.75s) both;
+}
+
+.card-bid-highlight .card-body-flat {
+  border-radius: 4px;
+  animation: card-blood-pulse 1.8s ease-in-out calc(var(--flip-delay, 0s) + 0.75s) infinite both;
+}
+
+.card-bid-highlight > .card-tilt-flat,
+.card-bid-highlight > .card-tilt-hand,
+.card-bid-highlight > .card-tilt-table {
+  filter: none;
+}
+
+@keyframes card-match-rise {
+  from { transform: translateY(0); }
+  to { transform: translateY(-7px); }
+}
+
+@keyframes card-blood-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1.5px rgba(212, 42, 51, 0.85), 0 0 12px rgba(212, 42, 51, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(255, 90, 90, 1), 0 0 22px rgba(212, 42, 51, 0.8), 0 0 40px rgba(143, 18, 25, 0.5);
+  }
+}
+
+.card-dim .card-flat-img {
+  animation: card-sink 0.6s ease calc(var(--flip-delay, 0s) + 0.75s) both;
+}
+
+@keyframes card-sink {
+  from { filter: none; }
+  to { filter: brightness(0.38) saturate(0.25); }
+}
+
+/* jokers (2s) announce themselves */
+.card-wild::after {
+  content: "JOKER";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  z-index: 3;
+  padding: 1px 4px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 120, 110, 0.6);
+  background: var(--blood-deep);
+  color: var(--bone);
+  font-family: var(--font-display);
+  font-size: 6px;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  animation: fade-up 0.4s ease calc(var(--flip-delay, 0s) + 0.9s) both;
+}
+
+/* blind (hidden) cards */
+.card-blind-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(59, 6, 9, 0.35), rgba(3, 4, 9, 0.65));
+}
+
+.card-blind-veil span {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: rgba(233, 223, 200, 0.8);
+  text-shadow: 0 0 10px rgba(212, 42, 51, 0.8);
+  animation: text-breathe 2.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Bid controls
+   -------------------------------------------------------------------------- */
+
+.game-shell .bid-controls,
+.bid-controls {
+  color: var(--bone);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  animation: fade-up 0.4s var(--ease-out-expo) both;
+}
+
+.bid-controls::before {
+  display: none;
+}
+
+.bid-controls .bid-count-value p {
+  font-family: var(--font-display);
+  color: var(--bone);
+}
+
+.bid-controls .bid-stepper {
+  border: 1px solid var(--brass-faint);
+  background: linear-gradient(180deg, #161c38, #090b17);
+  color: var(--brass-hi);
+  box-shadow: inset 0 1px 0 rgba(233, 223, 200, 0.06);
+}
+
+.bid-controls .bid-rank {
+  border: 1px solid rgba(179, 139, 85, 0.18);
+  background: linear-gradient(180deg, #11152b, #070912);
+  color: var(--bone-dim);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 0.18s var(--ease-out-back), background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.bid-controls .bid-rank:hover:not(:disabled):not(.home-chip-active) {
+  color: var(--bone);
+  border-color: var(--brass-dim);
+  transform: translateY(-1px);
+}
+
+.bid-controls .bid-rank.home-chip-active {
+  background: linear-gradient(180deg, #7a0f16, #3b0609) !important;
+  border-color: var(--blood-hi) !important;
+  color: var(--bone) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(212, 42, 51, 0.45), inset 0 1px 0 rgba(255, 160, 150, 0.2) !important;
+}
+
+.bid-controls .bid-actions button {
+  font-family: var(--font-display);
+  letter-spacing: 0.2em;
+}
+
+.bid-controls .home-btn-join {
+  border-color: var(--brass-dim);
+  background: linear-gradient(180deg, #232b52, #0d1022);
+  color: var(--brass-hi);
+}
+
+.bid-controls .home-btn-join:hover:not(:disabled) {
+  border-color: var(--brass-hi);
+  background: linear-gradient(180deg, #2c3666, #12162e);
+  color: var(--bone);
+}
+
+/* "Open!" is the dangerous move — it breathes */
+.bid-controls .home-btn-danger {
+  border-color: rgba(212, 42, 51, 0.7);
+  background: linear-gradient(180deg, #7a0f16, #2a0407);
+  color: var(--bone);
+  text-shadow: 0 0 8px rgba(255, 80, 80, 0.6);
+}
+
+.bid-controls .home-btn-danger:not(:disabled) {
+  animation: open-breathe 2.1s ease-in-out infinite;
+}
+
+.bid-controls .home-btn-danger:hover:not(:disabled) {
+  border-color: #ff6a6a;
+  background: linear-gradient(180deg, #9a1520, #3b0609);
+}
+
+@keyframes open-breathe {
+  0%, 100% { box-shadow: 0 0 8px rgba(212, 42, 51, 0.25); }
+  50% { box-shadow: 0 0 22px rgba(212, 42, 51, 0.6); }
+}
+
+.bid-controls button:focus-visible,
+.player-avatar-btn:focus-visible,
+.home-btn-join:focus-visible,
+.home-btn-start:focus-visible,
+.home-btn-create:focus-visible,
+.home-chip:focus-visible,
+.home-footer-btn:focus-visible {
+  outline: 2px solid var(--blood-hi);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Overlays
+   -------------------------------------------------------------------------- */
+
+.theme-overlay-backdrop {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 42%, rgba(60, 6, 12, 0.35), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(8, 10, 22, 0.95), rgba(0, 0, 0, 0.99));
+  animation: backdrop-in 0.5s ease both;
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(4px); }
+}
+
+.theme-overlay-kicker {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  letter-spacing: 0.45em;
+  color: rgba(240, 138, 132, 0.85);
+}
+
+.theme-overlay-title {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--bone);
+  text-shadow: 0 0 22px rgba(212, 42, 51, 0.35);
+  animation: brand-rise 0.9s var(--ease-out-expo) 0.5s both;
+}
+
+.theme-overlay-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--bone-dim);
+  animation: fade-up 0.8s ease 0.8s both;
+}
+
+.theme-progress-track {
+  width: 9rem;
+  height: 1px;
+  background: rgba(212, 42, 51, 0.18);
+}
+
+.theme-progress-bar {
+  background: linear-gradient(90deg, transparent, var(--blood-hi));
+  box-shadow: 0 0 10px rgba(212, 42, 51, 0.8);
+}
+
+.transition-sigil {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.transition-round-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 7rem;
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(212, 42, 51, 0.16);
+  z-index: -1;
+  animation: num-sink 2.2s ease both;
+}
+
+@keyframes num-sink {
+  from { transform: scale(1.6); opacity: 0; filter: blur(10px); }
+  to { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+
+.round-overlay-result .round-overlay-backdrop {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(6, 4, 10, 0.75) 45%, rgba(2, 2, 6, 0.97) 100%);
+}
+
+.round-result-panel {
+  border: 1px solid var(--brass-faint);
+  border-top: 1px solid rgba(212, 42, 51, 0.6);
+  border-radius: 3px;
+  background: linear-gradient(170deg, rgba(14, 17, 34, 0.97) 0%, rgba(4, 5, 10, 0.98) 100%);
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.75), 0 -1px 30px rgba(212, 42, 51, 0.18);
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.result-count {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--bone);
+  text-shadow: 0 0 14px rgba(212, 42, 51, 0.7);
+}
+
+.theme-result-box {
+  border-radius: 2px;
+  animation: fade-up 0.6s var(--ease-out-expo) both;
+}
+
+.theme-result-box--lose {
+  border: 1px solid rgba(212, 42, 51, 0.55);
+  background: radial-gradient(ellipse at 50% 0%, rgba(122, 15, 22, 0.55), rgba(30, 3, 6, 0.8));
+  animation-delay: 0.15s;
+}
+
+.theme-result-box--win {
+  border: 1px solid var(--brass-dim);
+  background: radial-gradient(ellipse at 50% 0%, rgba(35, 43, 82, 0.6), rgba(8, 10, 20, 0.8));
+  animation-delay: 0.3s;
+}
+
+.theme-result-box p:first-child {
+  font-family: var(--font-display);
+  letter-spacing: 0.2em;
+}
+
+.theme-result-box .loser-name,
+.theme-result-box p:last-child {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.theme-result-summary {
+  border-radius: 2px;
+  border: 1px solid var(--brass-faint);
+  background: rgba(2, 3, 8, 0.55);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+}
+
+.theme-result-summary .text-slate-200,
+.theme-result-summary .text-slate-300 {
+  color: var(--bone-dim);
+}
+
+.theme-result-revival {
+  border-radius: 2px;
+  border: 1px solid var(--brass-dim);
+  background: linear-gradient(180deg, rgba(179, 139, 85, 0.14), rgba(179, 139, 85, 0.04));
+  color: var(--brass-hi);
+  font-style: italic;
+}
+
+.loser-name {
+  animation: loser-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes loser-pulse {
+  0%, 100% { text-shadow: 0 0 12px rgba(212, 42, 51, 0.5); }
+  50% { text-shadow: 0 0 28px rgba(255, 60, 60, 0.9), 0 0 2px #fff; }
+}
+
+/* Winner */
+.round-overlay-winner .theme-overlay-backdrop {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 38%, rgba(179, 139, 85, 0.22), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(8, 10, 22, 0.95), rgba(0, 0, 0, 0.99));
+}
+
+.winner-sigil {
+  position: relative;
+  display: inline-flex;
+}
+
+.winner-sigil::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(226, 192, 138, 0.12) 0deg 4deg, transparent 4deg 18deg);
+  mask-image: radial-gradient(circle, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 70%);
+  animation: sigil-turn 40s linear infinite;
+  z-index: -1;
+}
+
+.winner-name {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--brass-hi);
+  text-shadow: 0 0 24px rgba(226, 192, 138, 0.5);
+  animation: brand-rise 1.2s var(--ease-out-expo) 0.8s both;
+}
+
+/* Fate: BLIND / eliminated / revived */
+.fate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  cursor: pointer;
+  animation: fate-life 3s ease both;
+}
+
+.fate-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 40% at 50% 45%, rgba(110, 8, 16, 0.45), transparent 70%),
+    rgba(0, 0, 0, 0.94);
+}
+
+.fate-overlay--revived .fate-backdrop {
+  background:
+    radial-gradient(ellipse 55% 40% at 50% 45%, rgba(179, 139, 85, 0.3), transparent 70%),
+    rgba(2, 3, 8, 0.94);
+}
+
+.fate-content {
+  position: relative;
+  max-width: 22rem;
+  text-align: center;
+}
+
+.fate-sigil {
+  position: relative;
+  display: inline-flex;
+  margin-bottom: 1.4rem;
+  animation: fate-sigil-in 0.9s var(--ease-out-expo) both;
+}
+
+/* a blood-red cloth draws across the eye */
+.fate-blindfold {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 41%;
+  height: 20%;
+  background: linear-gradient(180deg, #7a0f16 0%, #3b0609 70%, #1c0305 100%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.8);
+  transform: rotate(-7deg) scaleX(0);
+  transform-origin: left center;
+  animation: fate-blindfold 0.7s var(--ease-out-expo) 0.7s forwards;
+}
+
+.fate-overlay--eliminated .fate-sigil {
+  animation:
+    fate-sigil-in 0.9s var(--ease-out-expo) both,
+    fate-dissolve 1.2s ease-in 1.5s forwards;
+}
+
+.fate-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 7vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+  color: #f2d7d2;
+  text-shadow: 0 0 24px rgba(212, 42, 51, 0.8), 0 0 2px #fff;
+  animation: fate-title-in 0.8s var(--ease-out-expo) 0.4s both, fate-jitter 0.18s steps(2) 1.2s 4;
+}
+
+.fate-overlay--revived .fate-title {
+  color: var(--bone);
+  text-shadow: 0 0 24px rgba(226, 192, 138, 0.6);
+  animation: fate-title-in 0.8s var(--ease-out-expo) 0.4s both;
+}
+
+.fate-rule {
+  display: block;
+  width: 8rem;
+  height: 1px;
+  margin: 1rem auto;
+  background: linear-gradient(90deg, transparent, var(--blood-hi), transparent);
+  animation: line-grow 1s var(--ease-out-expo) 0.8s both;
+}
+
+.fate-overlay--revived .fate-rule {
+  background: linear-gradient(90deg, transparent, var(--brass-hi), transparent);
+}
+
+.fate-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--bone-dim);
+  animation: fade-up 0.8s ease 1s both;
+}
+
+@keyframes fate-life {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes fate-sigil-in {
+  from { opacity: 0; transform: scale(0.6); filter: blur(8px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+
+@keyframes fate-blindfold {
+  to { transform: rotate(-7deg) scaleX(1); }
+}
+
+@keyframes fate-dissolve {
+  to { opacity: 0; transform: scale(0.85); filter: blur(10px) grayscale(1); }
+}
+
+@keyframes fate-title-in {
+  from { opacity: 0; letter-spacing: 0.4em; filter: blur(8px); }
+  to { opacity: 1; letter-spacing: 0.1em; filter: blur(0); }
+}
+
+@keyframes fate-jitter {
+  0% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* --------------------------------------------------------------------------
+   One-shot table effects
+   -------------------------------------------------------------------------- */
+
+.game-shell.fx-shake .game-table-stage {
+  animation: table-shudder 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes table-shudder {
+  10%, 90% { transform: translate(-1px, 0); }
+  20%, 80% { transform: translate(3px, -1px); }
+  30%, 50%, 70% { transform: translate(-6px, 2px); }
+  40%, 60% { transform: translate(6px, -2px); }
+}
+
+.game-shell.fx-blood::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 65% at 50% 50%, transparent 25%, rgba(150, 8, 18, 0.7) 100%);
+  animation: blood-flash 1.35s ease-out both;
+}
+
+@keyframes blood-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   Misc legacy surfaces
+   -------------------------------------------------------------------------- */
+
+.bid-history-panel,
+.emoji-chat-panel {
+  background: linear-gradient(170deg, #10142a 0%, #05060c 100%) !important;
+  border-color: var(--brass-faint) !important;
+  color: var(--bone);
+}
+
+.count-badge,
+.count-dot {
+  border-color: rgba(212, 42, 51, 0.5);
+  background: #1c0305;
+  color: var(--bone);
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion: keep the mood, drop the movement
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .horror-fog,
+  .horror-ember,
+  .horror-eye-pair,
+  .horror-eye-pair i,
+  .horror-grain,
+  .horror-flash,
+  .horror-candle-light,
+  .occult-eye *,
+  .home-brand-title,
+  .home-brand-title::before,
+  .home-brand-title::after,
+  .home-btn-create::after,
+  .home-btn-start::after,
+  .player-avatar-turn,
+  .table-local-seat--turn::before,
+  .seat-avatar-on-table::before,
+  .table-candle i,
+  .table-candle::before,
+  .bid-controls .home-btn-danger,
+  .your-turn-banner,
+  .game-shell.fx-shake .game-table-stage,
+  .fate-title {
+    animation: none !important;
+  }
+
+  .horror-ember,
+  .horror-eye-pair,
+  .horror-flash {
+    display: none;
+  }
+
+  .card-flip-inner {
+    animation-duration: 0.01s !important;
+  }
+}
+
+/* keep the result sheet readable on wide screens */
+.round-result-panel {
+  width: calc(100% - 1.5rem);
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   Sharpness pass — vector backdrop & table, lighter haze
+   ========================================================================== */
+
+/* Home / lobby: full-viewport vector chamber instead of the soft room photo */
+.occult-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 25%, #121733 0%, #070915 55%, var(--abyss) 100%);
+}
+
+.occult-backdrop svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.occult-backdrop .ob-line {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: geometricPrecision;
+}
+
+.occult-backdrop .ob-fill {
+  fill: var(--brass);
+  stroke: none;
+}
+
+.occult-backdrop .ob-faint { opacity: 0.16; }
+.occult-backdrop .ob-mid { opacity: 0.26; }
+.occult-backdrop .ob-strong { opacity: 0.42; }
+
+.occult-backdrop .ob-spin {
+  animation: sigil-turn 240s linear infinite;
+}
+
+.occult-backdrop .ob-spin-rev {
+  animation: sigil-turn 180s linear infinite reverse;
+}
+
+.occult-backdrop .ob-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eye-lid-blink 9s ease-in-out infinite;
+}
+
+/* the old overlay darkened a photo; now it only adds a floor glow */
+.home-room-overlay {
+  position: fixed;
+  z-index: 0;
+  background: radial-gradient(ellipse 70% 30% at 50% 100%, rgba(90, 8, 14, 0.22), transparent 70%);
+}
+
+.home-shell {
+  background: transparent;
+}
+
+.home-shell > .horror-atmos {
+  position: fixed;
+}
+
+/* floating cards in the lobby: dim, but no longer smeared */
+.home-floater {
+  opacity: 0.14;
+  filter: brightness(0.75);
+}
+
+/* Vector table fills the old artwork's box exactly */
+.crisp-table {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.game-shell .table-felt-clip {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+.game-shell .table-felt-clip::after {
+  display: none;
+}
+
+/* Haze: keep the mood, stop it reading as blur */
+.horror-fog {
+  opacity: 0.3;
+  filter: blur(12px);
+}
+
+.horror-fog--b {
+  opacity: 0.18;
+}
+
+.horror-grain {
+  opacity: 0.045;
+}
+
+/* crisp image scaling for card art & avatars */
+.card-flat-img,
+.player-avatar-img {
+  image-rendering: -webkit-optimize-contrast;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occult-backdrop .ob-spin,
+  .occult-backdrop .ob-spin-rev,
+  .occult-backdrop .ob-eye {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Realistic table & responsive layout
+   ========================================================================== */
+
+.game-shell .game-table-frame {
+  padding: 0;
+  max-height: none;
+  transform-origin: center;
+}
+
+.realistic-table {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.felt-logo {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.55em;
+  fill: #e7c78f;
+  opacity: 0.12;
+}
+
+.table-landscape .felt-logo {
+  font-size: 28px;
+}
+
+.game-shell .table-sigil {
+  z-index: 2;
+  opacity: 0.08;
+  mix-blend-mode: screen;
+}
+
+.game-shell.game-my-turn .table-sigil { opacity: 0.12; }
+.game-shell.game-revealed .table-sigil { opacity: 0.3; }
+
+.game-shell .table-play-surface {
+  pointer-events: none;
+}
+
+.game-shell .opponents-avatar-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+}
+
+/* opponent card fans sized by the layout */
+.game-shell .seat-cards-on-table,
+.game-shell .seat-cards-on-table-compact {
+  width: var(--opp-fan-w, 100px);
+  max-width: var(--opp-fan-w, 100px);
+  min-height: 0;
+}
+
+.game-shell.game-bidding .seat-cards-on-table {
+  min-height: 0;
+}
+
+.game-shell .table-player-hand {
+  width: var(--hand-w, 240px);
+  min-height: 0;
+}
+
+/* cards resting on cloth cast a real contact shadow */
+.game-shell .card-body-flat {
+  filter:
+    drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.9))
+    drop-shadow(1px 5px 5px rgba(0, 0, 0, 0.55));
+}
+
+/* seats sit on the armrest: avatar + engraved name plate */
+.game-shell .player-avatar {
+  border: 2px solid #6d5435;
+  box-shadow:
+    0 0 0 2px #0b0806,
+    0 0 0 3px rgba(201, 161, 95, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.85);
+}
+
+.game-shell .seat-name-tag,
+.game-shell .seat-name-on-table,
+.table-local-name {
+  padding: 2px 8px 3px;
+  border: 1px solid rgba(201, 161, 95, 0.45);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1c1611 0%, #0b0806 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 230, 190, 0.08);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #ead9b8;
+}
+
+.table-local-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.table-local-name {
+  margin-top: 4px;
+}
+
+.game-shell .seat-card-count {
+  right: -4px;
+  bottom: -2px;
+  min-width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+/* ---- dock status (shown while others play) ---- */
+.dock-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  min-height: 88px;
+  text-align: center;
+}
+
+.dock-status-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: rgba(233, 223, 200, 0.5);
+}
+
+.dock-status-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  text-shadow: 0 0 14px rgba(212, 42, 51, 0.45);
+  animation: text-breathe 2.4s ease-in-out infinite;
+}
+
+.dock-status-bid {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--bone-dim);
+}
+
+.dock-status-bid b {
+  font-family: var(--font-display);
+  color: var(--bone);
+}
+
+/* ---- landscape screens: controls move to a side panel, table grows ---- */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+  .game-shell.game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 25vw, 340px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .game-shell .game-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .game-shell.game-layout .game-table-stage {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .game-shell.game-layout .game-dock-fixed,
+  .game-shell.game-layout.game-bidding .game-dock-fixed {
+    grid-column: 2;
+    grid-row: 2;
+    position: relative;
+    inset: auto;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 1px solid var(--brass-faint);
+    background: linear-gradient(90deg, rgba(4, 5, 10, 0.96) 0%, rgba(10, 13, 26, 0.94) 100%);
+    box-shadow: -18px 0 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .game-shell.game-my-turn .game-dock-fixed {
+    border-left-color: rgba(212, 42, 51, 0.55);
+    box-shadow: -18px 0 50px rgba(0, 0, 0, 0.55), -1px 0 24px rgba(212, 42, 51, 0.25);
+  }
+
+  .game-shell .game-dock-controls {
+    width: 100%;
+  }
+
+  /* undo the wide-screen horizontal bar layout */
+  .game-shell .bid-controls {
+    display: block;
+  }
+
+  .game-shell .bid-counter {
+    margin-bottom: 10px;
+  }
+
+  .game-shell .bid-controls .bid-ranks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .game-shell .bid-controls .bid-rank {
+    min-height: 40px;
+  }
+
+  .game-shell .bid-actions {
+    margin-top: 6px;
+  }
+
+  .game-shell .bid-actions button {
+    min-height: 52px;
+  }
+}
+
+/* short landscape phones: tighter side panel */
+@media (orientation: landscape) and (max-height: 480px) {
+  .game-shell.game-layout .game-dock-fixed {
+    padding: 8px 10px;
+  }
+
+  .game-shell .bid-controls .bid-rank {
+    min-height: 30px;
+    font-size: 13px;
+  }
+
+  .game-shell .bid-actions button {
+    min-height: 38px;
+  }
+
+  .game-shell .bid-counter {
+    margin-bottom: 4px;
+  }
+}
+
+.seat-blind-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid rgba(212, 42, 51, 0.6);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4a070c, #1c0305);
+  color: var(--bone);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  box-shadow: 0 0 12px rgba(212, 42, 51, 0.35);
+  animation: text-breathe 2.6s ease-in-out infinite;
+}
+
+.felt-logo { font-size: 20px; }
+.table-landscape .felt-logo { font-size: 22px; }
+
+/* reveal dread: keep it at the edges, never flood the room */
+.horror-atmos--dread .horror-vignette {
+  background: radial-gradient(ellipse 90% 80% at 50% 45%, transparent 55%, rgba(80, 4, 12, 0.55) 100%);
+}
+
+.horror-atmos--tense .horror-vignette {
+  background: radial-gradient(ellipse 90% 80% at 50% 45%, transparent 50%, rgba(60, 4, 10, 0.5) 100%);
+}
+
+/* ==========================================================================
+   The living eye
+   ========================================================================== */
+
+.table-eye {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.living-eye {
+  position: relative;
+  display: inline-block;
+}
+
+.living-eye-socket {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 54%, #000 0 44%, rgba(40, 2, 6, 0.85) 52%, rgba(90, 8, 14, 0.35) 62%, transparent 72%);
+  box-shadow: 0 0 34px 6px rgba(150, 10, 20, 0.28);
+  animation: socket-pulse 3.2s ease-in-out infinite;
+}
+
+.game-revealed .living-eye-socket {
+  box-shadow: 0 0 46px 12px rgba(200, 16, 28, 0.45);
+  animation-duration: 1.1s;
+}
+
+.blood-eye {
+  position: relative;
+}
+
+.blood-eye-canvas {
+  display: block;
+}
+
+@keyframes socket-pulse {
+  0%, 100% { box-shadow: 0 0 30px 4px rgba(150, 10, 20, 0.22); }
+  50% { box-shadow: 0 0 42px 9px rgba(170, 12, 24, 0.38); }
+}
+
+.home-brand-eye .living-eye-socket {
+  inset: 2%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-eye-socket { animation: none; }
+}
+
+.round-result-panel { max-width: 30rem; }

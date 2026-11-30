@@ -75,6 +75,10 @@ type CardFanProps = {
   highlightRank?: Rank;
   className?: string;
   deckCount?: 1 | 2;
+  /** Flip each card from back to face on mount (reveal). */
+  revealFlip?: boolean;
+  /** Base delay (s) before this fan starts flipping. */
+  revealDelay?: number;
 };
 
 export function CardFan({
@@ -97,6 +101,8 @@ export function CardFan({
   highlightRank,
   className = "",
   deckCount = 1,
+  revealFlip = false,
+  revealDelay = 0,
 }: CardFanProps) {
   const total = count ?? cards.length;
   const displayTotal = maxVisible ? Math.min(total, maxVisible) : total;
@@ -264,6 +270,8 @@ export function CardFan({
                   className={animateDeal ? "card-deal-in" : undefined}
                   tilt={tilt}
                   highlightRank={highlightRank}
+                  revealFlip={revealFlip}
+                  flipDelay={revealDelay + i * 0.11}
                 />
               </div>
             );

@@ -78,7 +78,7 @@ export function BidControls({
         </p>
       ) : null}
 
-      <div className={`flex items-center justify-center ${compact ? "mb-1 gap-1.5" : "mb-4 gap-4"}`}>
+      <div className={`bid-counter flex items-center justify-center ${compact ? "mb-1 gap-1.5" : "mb-4 gap-4"}`}>
         <button
           type="button"
           aria-label={`${translate("bidCount")} -`}
@@ -111,7 +111,7 @@ export function BidControls({
         </button>
       </div>
 
-      <div className={`grid grid-cols-6 ${compact ? "mb-1 gap-0.5" : "mb-2 gap-1.5"}`}>
+      <div className={`bid-ranks grid grid-cols-6 ${compact ? "mb-1 gap-0.5" : "mb-2 gap-1.5"}`}>
         {RANKS.map((r) => (
           <button
             key={r}

@@ -1,9 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { HowToPlayModal } from "@/components/HowToPlayModal";
+import { HorrorAtmosphere } from "@/components/HorrorAtmosphere";
+import { OccultEye } from "@/components/OccultEye";
+import { LivingEye } from "@/components/LivingEye";
+import { OccultBackdrop } from "@/components/OccultBackdrop";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useLanguage } from "@/context/LanguageContext";
@@ -278,16 +281,13 @@ export default function HomeClient() {
   if (!mounted || restoring) {
     return (
       <main className="home-shell relative flex min-h-[100dvh] items-center justify-center px-4">
-        <Image
-          src="/home/room-bg.jpg"
-          alt=""
-          fill
-          priority
-          className="home-room-bg-img object-cover object-top"
-          unoptimized
-        />
+        <OccultBackdrop />
         <div className="home-room-overlay pointer-events-none absolute inset-0" aria-hidden />
-        <p className="relative z-10 text-amber-100/70">{translate("loading")}</p>
+        <HorrorAtmosphere variant="home" />
+        <div className="relative z-10 flex flex-col items-center gap-4">
+          <OccultEye size={84} mode="watch" />
+          <p className="horror-loading-text">{translate("loading")}</p>
+        </div>
       </main>
     );
   }
@@ -297,22 +297,16 @@ export default function HomeClient() {
       <HowToPlayModal open={showRules} onClose={() => setShowRules(false)} />
 
       <main className="home-shell relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-0 pt-10">
-        <Image
-          src="/home/room-bg.jpg"
-          alt=""
-          fill
-          priority
-          className="home-room-bg-img object-cover object-top"
-          unoptimized
-        />
+        <OccultBackdrop />
         <div className="home-room-overlay pointer-events-none absolute inset-0" aria-hidden />
+        <HorrorAtmosphere variant="home" />
 
         <div className="relative z-10 flex flex-1 flex-col gap-5">
           <header className="home-brand-wrap">
+            <div className="home-brand-eye"><LivingEye size={112} gaze={{ kind: "pointer" }} /></div>
+            <h1 className="home-brand-title" data-text="BLIND">BLIND</h1>
             <span className="home-brand-line" aria-hidden />
-            <h1 className="home-brand-title">BLIND</h1>
             <p className="home-brand-tagline">{translate("homeTagline")}</p>
-            <span className="home-brand-line" aria-hidden />
           </header>
 
           <div className="mt-2 space-y-5">

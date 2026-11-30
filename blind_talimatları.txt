@@ -1,0 +1,482 @@
+# BLIND – Game Design & Rules Master Prompt
+
+## 1. Oyunun Tanımı
+
+BLIND; sosyal blöf, strateji, olasılık, psikolojik savaş, risk yönetimi ve eksik bilgi üzerine kurulu, rekabetçi, çok oyunculu bir kart oyunudur.
+
+Oyuncular yalnızca kendi kartlarını bilerek masadaki bütün oyuncuların ellerinde bulunan kartlar hakkında iddialarda bulunurlar. Bu iddiaların doğru olması zorunlu değildir. Oyuncular rakiplerini yanıltabilir, blöf yapabilir, rakiplerinin iddialarını yükseltebilir veya iddialarına itiraz edebilirler.
+
+Oyunun temel amacı rakiplerin elenmesini sağlayarak masada hayatta kalan son oyuncu olmaktır.
+
+BLIND'in temel sloganı:
+
+**“Masada gördüklerinden değil, görmediklerinden kork.”**
+
+## 2. Temel Oyun Özellikleri
+
+- Oyun adı: BLIND
+- Oyun türü: Multiplayer Social Bluff Card Game
+- Önerilen oyuncu sayısı: 4–10
+- Oyun yapısı: Sıra tabanlı (Turn-Based)
+- Bilgi yapısı: Eksik bilgi (Imperfect Information)
+- Temel mekanikler: Blöf, tahmin, iddia yükseltme, risk alma ve eleme
+- Tema: Karanlık, gizemli, psikolojik gerilim ve korku
+- Kazanma koşulu: Elenmeden kalan son oyuncu olmak
+
+Oyun tamamen şansa dayalı değildir. Oyuncunun rakiplerinin davranışlarını analiz etmesi, matematiksel olasılıkları değerlendirmesi ve doğru zamanda risk alması önemlidir.
+
+## 3. Kart Destesi
+
+Oyunda iki standart iskambil destesi kullanılır.
+
+- Her deste 52 kart içerir.
+- Toplam 104 kart bulunur.
+- Standart Joker kartları kullanılmaz.
+- Kupa, karo, sinek ve maça arasında güç farkı bulunmaz.
+- Kartların rütbeleri önemlidir.
+
+İddia edilebilir kartların küçükten büyüğe sıralaması:
+
+**3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A**
+
+As (A), iddia edilebilen en yüksek rütbeli karttır.
+
+### 2 Kartının Özel Görevi
+
+2 kartı BLIND içerisinde joker (Wild Card) görevi görür.
+
+- Oyuncular doğrudan 2 kartı hakkında iddiada bulunamaz.
+- Kartlar açıldığında bütün 2'ler son iddia edilen rütbeden sayılır.
+- İki destede toplam 8 adet 2 kartı bulunmaktadır.
+
+Örneğin son iddia 5 adet As ise masadaki bütün As ve 2 kartlarının toplamı hesaplanır.
+
+## 4. Oyunun Başlangıcı
+
+Oyuncular bir oyun odasında toplanır. Oda oluşturulurken BLIND modu ve BLIND kart eşiği belirlenir.
+
+Oyun başladığında:
+
+1. Kart destesi karıştırılır.
+2. Her oyuncuya bir adet kapalı kart dağıtılır.
+3. Normal oyuncular yalnızca kendi kartlarını görebilir.
+4. Rakiplerin kartlarının içeriği gizlidir.
+5. İlk oyuncu belirlenir ve iddia aşaması başlar.
+
+Oyuncuların kart sayıları herkese açık bilgidir ancak kartların değerleri gizlidir.
+
+## 5. İddia Sistemi – Bid System
+
+Her iddia iki bileşenden oluşur:
+
+- Quantity: İddia edilen kart adedi.
+- Rank: İddia edilen kartın rütbesi.
+
+Örneğin:
+
+- 2 adet 7
+- 3 adet Papaz
+- 4 adet As
+
+Bir oyuncunun 3 adet Papaz iddiasında bulunması, bütün oyuncuların ellerindeki kartlar arasında jokerler dahil en az 3 adet Papaz bulunduğunu iddia etmesi anlamına gelir.
+
+Oyuncunun kendi elinde Papaz bulunması zorunlu değildir. Oyuncu tamamen blöf yapabilir.
+
+İddialar yalnızca kendi elindeki kartları değil, masadaki bütün oyuncuların dağıtılmış kartlarını kapsar.
+
+## 6. İddia Yükseltme Kuralları
+
+Sırası gelen oyuncu önceki iddiadan daha yüksek ve geçerli bir iddia oluşturabilir.
+
+Yeni bir iddianın geçerli olabilmesi için aşağıdaki iki koşuldan en az birinin sağlanması gerekir:
+
+### Kural 1: Kart adedini artırmak
+
+Yeni iddianın kart adedi önceki iddiadan yüksekse kart rütbesi serbestçe seçilebilir.
+
+Örnek:
+
+Önceki iddia: 3 adet As
+
+Geçerli yeni iddia: 4 adet 3
+
+Kart adedi arttığı için rütbenin düşürülmesine izin verilir.
+
+### Kural 2: Kart rütbesini artırmak
+
+Kart adedi aynı kalıyorsa yeni kart rütbesi kesinlikle önceki rütbeden daha yüksek olmalıdır.
+
+Örnek:
+
+Önceki iddia: 3 adet 8
+
+Geçerli yeni iddialar:
+
+- 3 adet 9
+- 3 adet 10
+- 3 adet Vale
+- 3 adet As
+
+Geçersiz iddialar:
+
+- 3 adet 8
+- 3 adet 7
+- 2 adet As
+
+Matematiksel olarak geçerli iddia koşulu:
+
+newQuantity > previousQuantity
+
+VEYA
+
+newQuantity == previousQuantity AND newRank > previousRank
+
+2 kartı hiçbir koşulda iddia edilebilir bir rütbe değildir.
+
+## 7. Oyuncu Hamleleri
+
+İlk iddia yapıldıktan sonra sırası gelen oyuncunun iki temel seçeneği vardır.
+
+### BID – İddia Yükseltme
+
+Oyuncu önceki iddiadan daha yüksek ve geçerli bir iddia oluşturur.
+
+Oyun bir sonraki aktif oyuncuya geçer.
+
+### REVEAL – AÇ
+
+Oyuncu son yapılan iddianın doğru olmadığına inanıyorsa AÇ der.
+
+Bu hamle gerçekleştirildiğinde mevcut elin iddia aşaması sona erer ve kartlar açılır.
+
+Bir oyuncu AÇ dediğinde yalnızca son geçerli iddia değerlendirilir. Daha önce yapılan iddialar sonucu doğrudan etkilemez.
+
+## 8. Kartların Açılması ve Kaybedenin Belirlenmesi
+
+Bir oyuncu AÇ dediğinde masadaki bütün dağıtılmış kartlar açılır.
+
+Son iddia edilen rütbeye sahip kartlar sayılır. Ardından bütün 2 kartları joker olarak bu sayıya eklenir.
+
+Gerçek kart sayısı:
+
+actualCount = matchingRankCount + wildCardCount
+
+İki olası sonuç vardır.
+
+### Durum 1: İddia doğruysa
+
+actualCount >= bidQuantity
+
+AÇ diyen oyuncu eli kaybeder.
+
+### Durum 2: İddia yanlışsa
+
+actualCount < bidQuantity
+
+Son iddiayı yapan oyuncu eli kaybeder.
+
+Tam eşitlik durumunda iddia doğru kabul edilir ve AÇ diyen oyuncu kaybeder.
+
+### Örnek
+
+Son iddia: 5 adet Papaz
+
+Kartlar açıldığında:
+
+- 3 adet Papaz
+- 2 adet 2
+
+Toplam geçerli kart sayısı 5'tir.
+
+İddia doğrudur. AÇ diyen oyuncu kaybeder.
+
+Her elde yalnızca bir oyuncu kaybedebilir.
+
+## 9. Ceza ve Kart Artış Sistemi
+
+BLIND içerisinde kart sayısının artması bir ceza mekanizmasıdır.
+
+Her oyuncu oyuna 1 kartla başlar.
+
+Bir oyuncu eli kaybettiğinde bir sonraki elde kendisine dağıtılacak kart sayısı bir artırılır.
+
+Diğer oyuncular mevcut kart sayılarını korur.
+
+Varsayılan 6 kart eşiğinde ilerleme:
+
+1 kart → 2 kart → 3 kart → 4 kart → 5 kart → 6 kart → BLIND → ELENME
+
+Bir oyuncunun kart sayısının artması, elenmeye yaklaştığı anlamına gelir. Ancak daha fazla karta sahip olmak, masadaki toplam kartlar hakkında daha fazla bilgi edinmesini de sağlar.
+
+Bu durum oyun içerisinde bir risk ve bilgi dengesi oluşturur.
+
+## 10. BLIND Eşiği
+
+BLIND eşiği oda ayarlarından belirlenebilir.
+
+Desteklenen eşikler:
+
+- 5 kart
+- 6 kart
+
+Varsayılan eşik 6 karttır.
+
+Bir oyuncu eşik değerine ulaştığında hemen BLIND olmaz. Eşik kadar karta sahipken bir el daha kaybetmesi gerekir.
+
+Örneğin 6 kart eşiğinde:
+
+- Oyuncu 5 kartla kaybederse 6 karta yükselir.
+- Oyuncu 6 kartla kaybederse BLIND durumuna geçer.
+- Oyuncu BLIND durumundayken kaybederse oyundan elenir.
+
+BLIND, elenmeden önceki son şanstır.
+
+## 11. BLIND Oyun Modları
+
+Oda oluşturulurken iki farklı BLIND modu arasından seçim yapılabilir.
+
+### 11.1. ORIGINAL_BLIND
+
+BLIND durumuna geçen oyuncuya hiçbir kart dağıtılmaz.
+
+- Oyuncunun kart sayısı sıfırdır.
+- Kendi kartlarından herhangi bir bilgi edinemez.
+- Masadaki diğer oyuncuların davranışlarına ve olasılıklara dayanarak karar verir.
+- İddia oluşturabilir.
+- İddia yükseltebilir.
+- AÇ diyebilir.
+- Kaybederse oyundan elenir.
+
+Bu mod oyunun saf blöf ve psikolojik savaş mekanizmasını temsil eder.
+
+### 11.2. HIDDEN_CARDS_BLIND
+
+BLIND durumuna geçen oyuncuya BLIND eşiği kadar kart dağıtılır ancak oyuncu kendi kartlarını göremez.
+
+Örneğin eşik 6 ise oyuncunun 6 kapalı kartı bulunur.
+
+- Oyuncu kendi kartlarının değerlerini bilmez.
+- Bu kartlar diğer oyuncular tarafından da görülemez.
+- Kartlar açıldığında BLIND oyuncusunun kartları da genel sayıma dahil edilir.
+- Oyuncu normal şekilde iddiada bulunabilir, iddia yükseltebilir veya AÇ diyebilir.
+- Kaybederse elenir.
+
+ORIGINAL_BLIND modunda fiziksel olarak kart yoktur. HIDDEN_CARDS_BLIND modunda kart vardır ancak bilgi yoktur.
+
+Bu iki mod birbirine karıştırılmamalıdır.
+
+## 12. BLIND Kurtuluş Mekanizması
+
+BLIND durumundaki oyuncunun tekrar normal oyuncu durumuna dönebilmesi mümkündür.
+
+Bunun için:
+
+1. BLIND durumundaki oyuncu bir iddiada bulunur.
+2. Sırası hemen ardından gelen aktif oyuncu AÇ der.
+3. Kartlar açılır ve BLIND oyuncusunun iddiası değerlendirilir.
+
+İddia doğruysa:
+
+- AÇ diyen oyuncu kaybeder.
+- BLIND oyuncusu BLIND durumundan çıkar.
+- BLIND oyuncusu bir sonraki elde eşik kadar normal ve görebildiği kartla oyuna devam eder.
+- AÇ diyen oyuncuya normal ceza mekanizması uygulanır.
+
+İddia yanlışsa:
+
+- BLIND oyuncusu kaybeder.
+- BLIND oyuncusu doğrudan oyundan elenir.
+
+BLIND oyuncusunun iddiasından hemen sonra başka bir oyuncu iddiayı yükseltirse bu özel kurtuluş koşulu artık o iddia üzerinden gerçekleştirilemez.
+
+Bir BLIND oyuncusunun yalnızca eli kaybetmemesi, otomatik olarak BLIND durumundan çıkmasını sağlamaz.
+
+## 13. Yeni Elin Başlaması
+
+Kartlar açıldıktan ve kaybeden belirlendikten sonra:
+
+1. Kaybedene gerekli ceza uygulanır.
+2. Varsa BLIND kurtuluş mekanizması uygulanır.
+3. Varsa elenen oyuncu aktif oyuncu listesinden çıkarılır.
+4. Oyunun bitip bitmediği kontrol edilir.
+5. Oyun devam ediyorsa kartlar toplanır ve yeniden karıştırılır.
+6. Aktif oyunculara güncel durumlarına uygun sayıda kart dağıtılır.
+7. Önceki iddia temizlenir.
+8. Yeni el başlatılır.
+
+Yeni elde ilk iddiayı normal şartlarda önceki eli kaybeden oyuncu yapar.
+
+Kaybeden oyuncunun elenmesi durumunda ilk oyuncunun nasıl seçileceği ayrıca kesinleştirilmelidir.
+
+## 14. Oyuncu Elenmesi
+
+Bir oyuncu BLIND durumundayken eli kaybederse elenir.
+
+Elenen oyuncu:
+
+- Yeni kart alamaz.
+- İddiada bulunamaz.
+- İddia yükseltemez.
+- AÇ diyemez.
+- Aktif oyuncu sırasına dahil edilmez.
+- Kazanan olarak değerlendirilemez.
+
+Elenen oyuncuların oyunu seyirci olarak izleyebilmesi bir arayüz özelliği olarak desteklenebilir.
+
+## 15. Oyunun Bitişi
+
+Her elin sonunda aktif oyuncu sayısı kontrol edilir.
+
+Aktif oyuncu sayısı 1 olduğunda oyun derhal sona erer.
+
+Hayatta kalan son oyuncu BLIND oyununun kazananıdır.
+
+Kazanan oyuncunun kart sayısı veya BLIND durumunda olup olmaması kazanmasını engellemez.
+
+Oyun sona erdikten sonra yeni el başlatılmaz ve yeni kart dağıtılmaz.
+
+## 16. Örnek Oyun Senaryosu
+
+Masada dört oyuncu bulunmaktadır: A, B, C ve D.
+
+Her oyuncunun başlangıçta bir kartı vardır.
+
+Kartlar:
+
+- A: 7
+- B: 2
+- C: Papaz
+- D: 7
+
+Oyuncular yalnızca kendi kartlarını bilmektedir.
+
+İddia sırası:
+
+- A: 1 adet 7
+- B: 2 adet 7
+- C: 2 adet Papaz
+- D: 3 adet 7
+- A: AÇ
+
+Kartlar açılır.
+
+Masada 2 adet gerçek 7 ve 1 adet joker görevi gören 2 bulunmaktadır.
+
+Toplam 3 adet 7 kabul edilir.
+
+D oyuncusunun son iddiası doğru olduğu için A oyuncusu kaybeder.
+
+Bir sonraki elde:
+
+- A: 2 kart
+- B: 1 kart
+- C: 1 kart
+- D: 1 kart
+
+Yeni elin ilk iddiasını A oyuncusu yapar.
+
+## 17. Oyunun Stratejik Yapısı
+
+BLIND oyuncuları aşağıdaki stratejileri kullanabilir:
+
+- Gerçek kartlarına dayanarak güvenilir iddialarda bulunmak.
+- Ellerinde bulunmayan kartlar hakkında blöf yapmak.
+- Rakipleri yüksek iddialar yapmaya zorlamak.
+- Joker kartlarının bulunma olasılığını hesaplamak.
+- Rakiplerin kart sayılarını değerlendirmek.
+- Rakiplerin geçmiş hamlelerinden davranış analizi yapmak.
+- BLIND durumundaki oyuncuların bilgi eksikliğini kullanmak.
+- Matematiksel olarak mümkün veya düşük olasılıklı iddiaları ayırt etmek.
+- Rakiplerine psikolojik baskı uygulamak.
+
+Oyunun temelinde kartların fiziksel gücünden çok oyuncuların karar verme becerileri bulunmaktadır.
+
+## 18. Atmosfer ve Görsel Kimlik
+
+BLIND sıradan bir iskambil oyunu gibi hissettirmemelidir.
+
+Oyunun görsel ve işitsel kimliği aşağıdaki kavramlar üzerine kurulmalıdır:
+
+- Karanlık
+- Gizem
+- Paranoya
+- Bilinmezlik
+- Psikolojik gerilim
+- Güvensizlik
+- Hayatta kalma
+
+Karanlık masa tasarımları, özgün kart tasarımları, dramatik ışıklandırma, gerilimli ses efektleri ve kart açılış animasyonları oyunun kimliğini desteklemelidir.
+
+BLIND durumuna geçiş, kartların açılması ve oyuncuların elenmesi atmosferik açıdan önemli anlar olmalıdır.
+
+## 19. Dijital Çok Oyunculu Oyun Gereksinimleri
+
+BLIND'in dijital versiyonu aşağıdaki sistemleri desteklemelidir:
+
+- Gerçek zamanlı çok oyunculu oyun odaları
+- Özel oda oluşturma
+- Oda koduyla katılma
+- BLIND modu seçimi
+- BLIND eşiği seçimi
+- Sıra yönetimi
+- Oyuncu durumlarının senkronizasyonu
+- Gizli kart bilgilerinin korunması
+- İddia doğrulama sistemi
+- Otomatik kart sayımı
+- Otomatik ceza sistemi
+- BLIND durum yönetimi
+- Eleme sistemi
+- Kazanan belirleme
+- Bağlantı kopması ve yeniden bağlanma yönetimi
+- Oyun geçmişi
+- Bot oyuncularla test edilebilme
+
+Bir oyuncu yalnızca görmeye yetkili olduğu kart bilgilerine erişebilmelidir. Rakip kartlarının gizliliği yalnızca arayüz üzerinden değil, veri erişim katmanında da korunmalıdır.
+
+Aynı el birden fazla kez sonuçlandırılmamalı ve bir oyuncu kendi sırası dışında hamle yapamamalıdır.
+
+## 20. Temel Oyun Durumları
+
+Oyuncu durumları:
+
+- NORMAL
+- BLIND
+- ELIMINATED
+
+Oyun aşamaları:
+
+- LOBBY
+- DEALING
+- BIDDING
+- REVEAL
+- ROUND_RESOLUTION
+- GAME_OVER
+
+BLIND oyun modları:
+
+- ORIGINAL_BLIND
+- HIDDEN_CARDS_BLIND
+
+Oyun motoru bu durumlar arasındaki geçişleri tutarlı biçimde yönetmelidir.
+
+## 21. Yapay Zekâ İçin Talimatlar
+
+Bundan sonraki bütün analiz, tasarım, algoritma, yazılım geliştirme ve oyun geliştirme çalışmalarında yukarıdaki BLIND kurallarını temel referans olarak kullan.
+
+BLIND'i başka bir kart oyununun kurallarına göre yeniden yorumlama. Benzer oyunlardan ilham alınabilir ancak BLIND'in özgün mekanikleri korunmalıdır.
+
+Özellikle şu kurallar değiştirilmemelidir:
+
+- 2 kartlarının joker olması.
+- İddia yükseltme sistemi.
+- Eşitlik durumunda AÇ diyen oyuncunun kaybetmesi.
+- Kaybedenin kart sayısının artması.
+- BLIND eşiği.
+- İki farklı BLIND modu.
+- BLIND kurtuluş mekanizması.
+- BLIND durumunda kaybeden oyuncunun elenmesi.
+- Son aktif oyuncunun kazanması.
+
+Belirtilmemiş kuralları kesinleşmiş kurallar olarak kabul etme. Yeni özellik veya mekanik önerilerini mevcut kurallardan ayrı olarak sun.
+
+BLIND'in temel amacı; eksik bilgi, blöf, strateji ve psikolojik gerilim üzerine kurulu özgün bir çok oyunculu kart oyunu deneyimi oluşturmaktır.

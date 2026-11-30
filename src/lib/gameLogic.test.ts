@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyBlindRevivalOpenerPenalty,
   createDeck,
   dealCards,
   resolveChallenge,
   resolveRoundAfterReveal,
+  pickNextRoundStarter,
 } from "./gameLogic";
 import type { Bid, Player, Room } from "./types";
 
@@ -71,7 +71,7 @@ describe("blind revival round resolution", () => {
     expect(third?.isBlind).toBe(false);
   });
 
-  it("ends in draw when two players remain and opener is already at blind threshold", () => {
+  it("two-player revival: opener at threshold goes BLIND, revived player returns, game goes on", () => {
     const players = [
       player("a", 6),
       player("b", 0, { isBlind: true, cards: [] }),
@@ -79,19 +79,47 @@ describe("blind revival round resolution", () => {
     const bid: Bid = { count: 1, rank: "3", playerId: "b", playerName: "b" };
     const reveal = resolveChallenge(players, bid, "a", "a", ["b", "a"], 6);
 
-    const resolved = resolveRoundAfterReveal(players, reveal, room({ deck: createDeck(1) }));
+    expect(reveal.blindRevivalId).toBe("b");
+    const resolved = resolveRoundAfterReveal(
+      players,
+      reveal,
+      room({ deck: createDeck(1), turnOrder: ["b", "a"] })
+    );
 
-    expect(resolved.status).toBe("finished");
-    expect(resolved.winnerId).toBeNull();
-    expect(resolved.players.find((p) => p.id === "a")?.cardCount).toBe(6);
-    expect(resolved.players.find((p) => p.id === "b")?.cardCount).toBe(6);
+    expect(resolved.status).toBe("playing");
+    const a = resolved.players.find((p) => p.id === "a");
+    const b = resolved.players.find((p) => p.id === "b");
+    expect(a?.isBlind).toBe(true);
+    expect(a?.isEliminated).toBe(false);
+    expect(b?.isBlind).toBe(false);
+    expect(b?.cardCount).toBe(6);
+    expect(b?.cards).toHaveLength(6);
+    // the loser (opener) starts the next round
+    expect(resolved.turnOrder[0]).toBe("a");
   });
 
-  it("applies +1 penalty to opener when two players remain and below threshold", () => {
-    const opener = player("a", 4);
-    const penalized = applyBlindRevivalOpenerPenalty(opener, 6, "ORIGINAL_BLIND", 2);
-    expect(penalized.cardCount).toBe(5);
-    expect(penalized.isBlind).toBe(false);
+  it("revival opener below threshold just takes +1", () => {
+    const players = [
+      player("a", 4),
+      player("b", 0, { isBlind: true, cards: [] }),
+    ];
+    const bid: Bid = { count: 1, rank: "3", playerId: "b", playerName: "b" };
+    const reveal = resolveChallenge(players, bid, "a", "a", ["b", "a"], 6);
+    const resolved = resolveRoundAfterReveal(players, reveal, room({ turnOrder: ["b", "a"] }));
+    const a = resolved.players.find((p) => p.id === "a");
+    expect(a?.cardCount).toBe(5);
+    expect(a?.isBlind).toBe(false);
+  });
+
+  it("when the loser is eliminated, the next active player in seat order starts", () => {
+    const players = [
+      player("a", 2),
+      player("b", 0, { isEliminated: true, cards: [] }),
+      player("c", 3),
+    ];
+    expect(pickNextRoundStarter(["a", "b", "c"], players, "b")).toBe("c");
+    expect(pickNextRoundStarter(["c", "b", "a"], players, "b")).toBe("a");
+    expect(pickNextRoundStarter(["a", "b", "c"], players, "a")).toBe("a");
   });
 
   it("preserves cardCount when dealCards cannot draw from an empty deck", () => {

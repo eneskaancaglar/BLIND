@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { getHandDisplayCount } from "@/lib/gameLogic";
 import { getOpponentVisualCardCount, type OpponentSeatLayout } from "@/lib/seatLayout";
@@ -24,6 +23,8 @@ type OpponentSeatProps = {
   animateDeal?: boolean;
   dealKey?: string | number;
   messages?: ChatMessage[];
+  /** Seat order around the table — staggers the reveal flip. */
+  revealOrder?: number;
 };
 
 export function OpponentSeat({
@@ -40,10 +41,10 @@ export function OpponentSeat({
   animateDeal,
   dealKey,
   messages = [],
+  revealOrder = 0,
 }: OpponentSeatProps) {
   const { translate } = useLanguage();
-  const [namePinned, setNamePinned] = useState(false);
-  const showName = isTurn || namePinned;
+  const showName = true;
 
   const displayCount =
     revealCards && player.cards.length > 0
@@ -76,7 +77,7 @@ export function OpponentSeat({
     if (!showAvatarLayer) return null;
     return (
       <div
-        className="seat-avatar-on-table opponent-seat-eliminated opacity-40"
+        className="seat-avatar-on-table opponent-seat-eliminated"
         style={{
           left: `${layout.avatar.x}%`,
           top: `${layout.avatar.y}%`,
@@ -119,7 +120,7 @@ export function OpponentSeat({
 
       {showAvatarLayer ? (
       <div
-        className={`seat-avatar-on-table ${isTurn ? "opponent-seat-turn" : ""}`}
+        className={`seat-avatar-on-table ${isTurn ? "opponent-seat-turn" : ""} ${player.isBlind ? "seat-is-blind" : ""}`}
         style={{
           left: `${layout.avatar.x}%`,
           top: `${layout.avatar.y}%`,
@@ -130,7 +131,6 @@ export function OpponentSeat({
           player={player}
           size={compact ? "md" : "lg"}
           isTurn={isTurn}
-          onClick={() => setNamePinned((prev) => !prev)}
           title={player.name}
         />
         {displayCount > 0 ? (
@@ -147,18 +147,24 @@ export function OpponentSeat({
         style={{ left: `${layout.cards.x}%`, top: `${layout.cards.y}%` }}
       >
         {revealCards && player.cards.length > 0 ? (
-          <CardFan cards={player.cards} highlightRank={highlightRank} {...fanProps} />
+          <CardFan
+            cards={player.cards}
+            highlightRank={highlightRank}
+            revealFlip
+            revealDelay={0.15 + revealOrder * 0.32}
+            {...fanProps}
+          />
         ) : revealCards && player.isBlind ? (
-          <span className="block text-center text-[8px] text-slate-300">{blindStatusText}</span>
+          <span className="seat-blind-tag">{translate("blind")}</span>
         ) : player.isBlind && visualCount > 0 ? (
           <CardFan count={visualCount} faceDown {...fanProps} />
         ) : player.isBlind ? (
-          <span className="block text-center text-[8px] text-slate-300">{blindStatusText}</span>
+          <span className="seat-blind-tag" title={blindStatusText}>{translate("blind")}</span>
         ) : visualCount > 0 ? (
           <CardFan count={visualCount} faceDown {...fanProps} />
         ) : null}
 
-        {player.isBlind && !revealCards ? (
+        {player.isBlind && !revealCards && visualCount > 0 ? (
           <span className="mt-0.5 block text-center text-[8px] font-semibold uppercase tracking-wide text-amber-100/70">
             {translate("blind")}
           </span>

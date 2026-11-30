@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { BodyPortal } from "./BodyPortal";
+import { OccultEye } from "./OccultEye";
 
 type DrawOverlayProps = {
   onHome: () => void;
@@ -25,6 +26,7 @@ export function DrawOverlay({ onHome }: DrawOverlayProps) {
 
         <div className="relative z-10 w-full max-w-sm px-4 text-center animate-transition-in">
           <p className="theme-overlay-kicker mb-3">{translate("gameOver")}</p>
+          <div className="winner-sigil mx-auto mb-5"><OccultEye size={120} mode="watch" /></div>
           <h2 className="theme-overlay-title">{translate("drawGame")}</h2>
           <p className="theme-overlay-sub mt-3 text-lg">{translate("drawBlindRevival")}</p>
           <button

@@ -14,6 +14,8 @@ import {
   playSound,
   resumeAudio,
   setSoundEnabled,
+  startAmbience,
+  stopAmbience,
   type SoundName,
 } from "@/lib/sounds";
 
@@ -32,9 +34,31 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     setEnabledState(isSoundEnabled());
   }, []);
 
+  // Browsers keep audio suspended until a gesture; wake it (and the ambience) on first touch.
+  useEffect(() => {
+    if (!enabled) {
+      stopAmbience();
+      return;
+    }
+    const wake = () => {
+      resumeAudio();
+      startAmbience();
+    };
+    window.addEventListener("pointerdown", wake, { once: true });
+    window.addEventListener("keydown", wake, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, [enabled]);
+
   const setEnabled = useCallback((value: boolean) => {
     setEnabledState(value);
     setSoundEnabled(value);
+    if (value) {
+      resumeAudio();
+      startAmbience();
+    }
   }, []);
 
   const play = useCallback(

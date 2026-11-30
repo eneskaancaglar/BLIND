@@ -58,7 +58,7 @@ function profileFor(bot: Player): DifficultyProfile {
 /** Cards the bot may use for decisions (never other players' hands). */
 function botVisibleCards(bot: Player, blindMode: BlindMode): Card[] {
   if (bot.isEliminated) return [];
-  if (bot.isBlind && blindMode === "ORIGINAL_BLIND") return [];
+  if (bot.isBlind) return [];
   return bot.cards;
 }
 
@@ -89,7 +89,8 @@ export function estimateMatchingCards(
   const twoSlots = 4 * deckCount;
   const matchDensity = (rankSlots + twoSlots) / deckSize;
 
-  let expectedFromOthers = 0;
+  let expectedFromOthers = bot.isBlind && blindMode === "HIDDEN_CARDS_BLIND"
+    ? getHandDisplayCount(bot, blindMode) * matchDensity : 0;
   for (const opponent of opponents) {
     if (opponent.isEliminated) continue;
     const handSize = getHandDisplayCount(opponent, blindMode);

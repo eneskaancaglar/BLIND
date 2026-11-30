@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BidControls } from "@/components/BidControls";
 import { GameTable } from "@/components/GameTable";
 import { DrawOverlay } from "@/components/DrawOverlay";
+import { FateOverlay, type FateEvent } from "@/components/FateOverlay";
 import { RoundResultOverlay } from "@/components/RoundResultOverlay";
 import { RoundTransitionOverlay } from "@/components/RoundTransitionOverlay";
 import { WinnerOverlay } from "@/components/WinnerOverlay";
@@ -57,6 +58,11 @@ export function GameBoard({ roomCode, onLeave }: GameBoardProps) {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [gameEndDisplay, setGameEndDisplay] = useState<GameEndDisplay | null>(null);
   const [dismissedRevealKey, setDismissedRevealKey] = useState<string | null>(null);
+  const [fateQueue, setFateQueue] = useState<FateEvent[]>([]);
+  const [fxClass, setFxClass] = useState("");
+  const fateSnapshotRef = useRef<Map<string, { blind: boolean; eliminated: boolean }> | null>(null);
+  const fxTimerRef = useRef<number | null>(null);
+  const turnSoundRef = useRef<string | null>(null);
 
   const prevPhaseRef = useRef<Room["phase"] | null>(null);
   const skipPhaseTransitionRef = useRef(false);
@@ -235,13 +241,73 @@ export function GameBoard({ roomCode, onLeave }: GameBoardProps) {
 
   useEffect(() => {
     if (room?.phase === "revealed" && room.revealResult) {
-      const key = room.revealResult.loserId;
+      const key = `${room.roundNumber}-${room.revealResult.loserId}`;
       if (revealSoundRef.current !== key) {
         revealSoundRef.current = key;
         play("open");
+        // the table shudders; if you are the one who lost, the screen bleeds
+        const iLost = room.revealResult.loserId === playerId;
+        setFxClass(iLost ? "fx-shake fx-blood" : "fx-shake");
+        if (fxTimerRef.current !== null) window.clearTimeout(fxTimerRef.current);
+        fxTimerRef.current = window.setTimeout(() => setFxClass(""), 1400);
       }
     }
-  }, [room?.phase, room?.revealResult, play]);
+  }, [room?.phase, room?.revealResult, room?.roundNumber, play, playerId]);
+
+  useEffect(() => () => {
+    if (fxTimerRef.current !== null) window.clearTimeout(fxTimerRef.current);
+  }, []);
+
+  // Heartbeat when the turn comes to you.
+  useEffect(() => {
+    if (!room || room.phase !== "bidding" || room.status !== "playing") return;
+    const turnId = room.turnOrder[room.currentTurnIndex];
+    if (turnId !== playerId) return;
+    const key = `${room.roundNumber}-${room.bidHistory?.length ?? 0}`;
+    if (turnSoundRef.current === key) return;
+    turnSoundRef.current = key;
+    play("heartbeat");
+  }, [room, playerId, play]);
+
+  // Detect the big moments: someone goes BLIND, is eliminated, or escapes BLIND.
+  useEffect(() => {
+    const snapshot = new Map(
+      players.map((p) => [p.id, { blind: p.isBlind, eliminated: p.isEliminated }])
+    );
+    const previous = fateSnapshotRef.current;
+    fateSnapshotRef.current = snapshot;
+    if (!previous || players.length === 0) return;
+
+    const round = room?.roundNumber ?? 0;
+    const events: FateEvent[] = [];
+    for (const p of players) {
+      const was = previous.get(p.id);
+      if (!was) continue;
+      const base = { name: p.name, isMe: p.id === playerId };
+      if (!was.eliminated && p.isEliminated) {
+        events.push({ id: `${p.id}-elim-${round}`, kind: "eliminated", ...base });
+      } else if (!was.blind && p.isBlind) {
+        events.push({ id: `${p.id}-blind-${round}`, kind: "blind", ...base });
+      } else if (was.blind && !p.isBlind && !p.isEliminated) {
+        events.push({ id: `${p.id}-revive-${round}`, kind: "revived", ...base });
+      }
+    }
+    // The winner screen already covers the final elimination.
+    if (events.length > 0 && room?.status !== "finished") {
+      setFateQueue((queue) => [
+        ...queue,
+        ...events.filter((e) => !queue.some((q) => q.id === e.id)),
+      ]);
+    }
+  }, [players, playerId, room?.roundNumber, room?.status]);
+
+  const activeFate = !showTransition && !gameEndDisplay ? fateQueue[0] ?? null : null;
+  const dismissFate = useCallback(() => setFateQueue((queue) => queue.slice(1)), []);
+
+  useEffect(() => {
+    if (!activeFate) return;
+    play(activeFate.kind === "revived" ? "revive" : "doom");
+  }, [activeFate?.id, play]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (showTransition && !transitionSoundRef.current) {
@@ -473,8 +539,9 @@ export function GameBoard({ roomCode, onLeave }: GameBoardProps) {
 
   if (!room) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#061208]">
-        <p className="text-emerald-200/50">{translate("settingUp")}</p>
+      <main className="horror-loading flex min-h-[100dvh] flex-col items-center justify-center gap-4">
+        <span className="horror-loading-eye" aria-hidden />
+        <p className="horror-loading-text">{translate("settingUp")}</p>
       </main>
     );
   }
@@ -535,6 +602,8 @@ export function GameBoard({ roomCode, onLeave }: GameBoardProps) {
         />
       ) : null}
 
+      {activeFate ? <FateOverlay key={activeFate.id} event={activeFate} onDone={dismissFate} /> : null}
+
       {showTransition ? (
         <RoundTransitionOverlay roundNumber={transitionRound} starterName={starterName} />
       ) : null}
@@ -553,6 +622,7 @@ export function GameBoard({ roomCode, onLeave }: GameBoardProps) {
         animateDeal={animateDeal}
         dealKey={`${room.roundNumber}-${room.phase}`}
         onHomeClick={() => setShowLeaveConfirm(true)}
+        fxClass={fxClass}
       >
         {showBidDock ? (
           <BidControls

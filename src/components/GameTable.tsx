@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
-import { getOpponentSeatLayouts, getPlayerHandAnchor, getTableCenterPercent } from "@/lib/seatLayout";
+import type { OpponentSeatLayout } from "@/lib/seatLayout";
+import { fitTable, seatPlayers, toPercent } from "@/lib/tableLayout";
 import { getHandDisplayCount, getBlindMode } from "@/lib/gameLogic";
 import { ChatMessage, Player, Rank, RevealResult, Room } from "@/lib/types";
 import { BidHistoryButton, BidHistoryPanel } from "./BidHistoryPanel";
 import { CardFan } from "./CardFan";
-import { CurrentBidDisplay } from "./CurrentBidDisplay";
+
 import { EmojiChat } from "./EmojiChat";
 import { OpponentSeat } from "./OpponentSeat";
 import { RevealPotSummary } from "./RevealPotSummary";
 import { SoundToggle } from "./SoundToggle";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { HorrorAtmosphere } from "./HorrorAtmosphere";
+import { LivingEye, type EyeGaze } from "./LivingEye";
+import { RealisticTable } from "./RealisticTable";
 
 type GameTableProps = {
   room: Room;
@@ -30,6 +33,8 @@ type GameTableProps = {
   dealKey?: string | number;
   children?: React.ReactNode;
   onHomeClick?: () => void;
+  /** One-shot effect classes on the shell (shake, blood flash). */
+  fxClass?: string;
 };
 
 export function GameTable({
@@ -47,17 +52,18 @@ export function GameTable({
   dealKey,
   children,
   onHomeClick,
+  fxClass = "",
 }: GameTableProps) {
   const { translate } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [showBidHistory, setShowBidHistory] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [tableScale, setTableScale] = useState(0);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const observer = new ResizeObserver(([entry]) => {
-      setTableScale(Math.min(entry.contentRect.width / 440, entry.contentRect.height / 590, 1.5));
+      setStageSize({ w: entry.contentRect.width, h: entry.contentRect.height });
     });
     observer.observe(stage);
     return () => observer.disconnect();
@@ -68,17 +74,41 @@ export function GameTable({
   useEffect(() => {
     setShowBidHistory(false);
   }, [room.roundNumber, room.phase]);
-  const opponentLayouts = useMemo(
-    () => getOpponentSeatLayouts(opponents.length),
-    [opponents.length]
+  // Physical seating around the table (viewer at seat 0, bottom centre).
+  const seated = useMemo(
+    () => seatPlayers(me ? [me, ...opponents] : opponents, playerId),
+    [me, opponents, playerId]
   );
+  const fit = useMemo(
+    () => fitTable(stageSize ?? { w: 440, h: 680 }, seated.length),
+    [stageSize, seated.length]
+  );
+  const tableLayout = fit.layout;
+  const tableScale = stageSize ? fit.scale : 0;
+  const seatedOpponents = useMemo(() => {
+    const frame = tableLayout.frame;
+    return seated.flatMap((player, seatIndex) => {
+      if (player.id === playerId) return [];
+      const seat = tableLayout.seats[seatIndex];
+      if (!seat) return [];
+      const layout: OpponentSeatLayout = {
+        seat: "bottom", // fans stay upright so revealed cards are readable
+        avatar: toPercent(seat.avatar, frame),
+        cards: toPercent(seat.cards, frame),
+      };
+      return [{ player, layout, seatIndex }];
+    });
+  }, [seated, tableLayout, playerId]);
+  const crowdedTable = tableLayout.opponentCardSize === "xs";
   const handCount = me ? getHandDisplayCount(me, blindMode) : 0;
 
-  const playerHandAnchor = useMemo(() => getPlayerHandAnchor(), []);
-  const tableCenter = useMemo(() => getTableCenterPercent(), []);
+  const playerHandAnchor = toPercent(tableLayout.hand.center, tableLayout.frame);
+  const tableCenter = toPercent(tableLayout.bid, tableLayout.frame);
+  const eyeCenter = toPercent(tableLayout.eye.center, tableLayout.frame);
+  const localSeat = toPercent(tableLayout.seats[0]?.avatar ?? { x: 0, y: 0 }, tableLayout.frame);
   const seesOwnCards = Boolean(me && !me.isBlind && me.cards.length > 0);
   const isBiddingPhase = room.phase === "bidding";
-  const handSize = "sm";
+  const handSize = "lg";
   const handSpread = "wide";
   const handMaxVisible = 10;
   const isMyTurn = turnPlayerId === playerId;
@@ -140,6 +170,8 @@ export function GameTable({
       return (
         <CardFan
           cards={me.cards}
+          revealFlip
+          revealDelay={0.1}
           size={handSize}
           spread={handSpread}
           tilt="flat"
@@ -176,6 +208,31 @@ export function GameTable({
     );
   }
 
+  const isRevealed = room.phase === "revealed" && Boolean(revealResult);
+
+  // The eye looks at whoever must act — or, after a reveal, at the loser.
+  const eyeTargetId =
+    room.status === "finished"
+      ? null
+      : isRevealed
+        ? revealResult?.loserId ?? null
+        : isBiddingPhase
+          ? turnPlayerId ?? null
+          : null;
+  const eyeGaze: EyeGaze = (() => {
+    if (!eyeTargetId) return { kind: "idle" };
+    if (eyeTargetId === playerId) return { kind: "viewer" };
+    const seatIndex = seated.findIndex((p) => p.id === eyeTargetId);
+    const seat = tableLayout.seats[seatIndex];
+    if (!seat) return { kind: "idle" };
+    return {
+      kind: "point",
+      x: seat.avatar.x - tableLayout.eye.center.x,
+      y: seat.avatar.y - tableLayout.eye.center.y,
+      reach: tableLayout.eye.reach,
+    };
+  })();
+
   function renderCenterPot() {
     if (room.phase === "revealed" && revealResult) {
       return (
@@ -188,9 +245,9 @@ export function GameTable({
 
     if (isBiddingPhase && room.currentBid) {
       return (
-        <div className="table-center-bid-box">
+        <div key={`${room.currentBid.count}-${room.currentBid.rank}-${room.currentBid.playerId}`} className="table-center-bid-box">
           <p className="table-center-bid-label">{translate("currentBid")}</p>
-          <CurrentBidDisplay bid={room.currentBid} strip />
+          <div className="table-bid-value"><span>{room.currentBid.count}</span><span className="table-bid-times">×</span><span>{room.currentBid.rank}</span></div>
         </div>
       );
     }
@@ -218,8 +275,12 @@ export function GameTable({
     <div
       className={`game-shell game-layout flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden ${
         isBiddingPhase ? "game-bidding" : ""
-      }`}
+      } ${isMyTurn && isBiddingPhase ? "game-my-turn" : ""} ${isRevealed ? "game-revealed" : ""} ${fxClass}`}
     >
+      <HorrorAtmosphere
+        variant="game"
+        intensity={isRevealed ? "dread" : isMyTurn && isBiddingPhase ? "tense" : "calm"}
+      />
       <header className="game-header relative z-20 flex shrink-0 items-center justify-between gap-1.5 px-2 py-1 sm:px-4 sm:py-1.5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[11px] font-medium text-slate-200 sm:text-sm">
@@ -260,87 +321,99 @@ export function GameTable({
 
       <div className="game-table-stage" ref={stageRef}>
         <div className="game-table-perspective">
-          <div className="game-table-frame" style={{ transform: `translate(-50%, -50%) scale(${tableScale})`, visibility: tableScale > 0 ? "visible" : "hidden" }}>
-            <div className="opponents-avatar-ring pointer-events-none">
-              {opponents.map((player, index) => {
-                const layout = opponentLayouts[index];
-                if (!layout) return null;
-                return (
+          <div
+            className={`game-table-frame table-${tableLayout.orientation}`}
+            style={{
+              width: tableLayout.frame.w,
+              height: tableLayout.frame.h,
+              transform: `translate(-50%, -50%) scale(${tableScale})`,
+              visibility: tableScale > 0 ? "visible" : "hidden",
+              ["--opp-fan-w" as string]: `${tableLayout.opponentFanWidth}px`,
+              ["--hand-w" as string]: `${tableLayout.hand.width}px`,
+            }}
+          >
+            <RealisticTable layout={tableLayout} />
+
+            <div
+              className="table-eye"
+              aria-hidden
+              style={{ left: `${eyeCenter.x}%`, top: `${eyeCenter.y}%` }}
+            >
+              <LivingEye
+                size={tableLayout.eye.size}
+                gaze={eyeGaze}
+                mood={isRevealed ? "dread" : isMyTurn && isBiddingPhase ? "tense" : "calm"}
+                renderScale={tableScale}
+              />
+            </div>
+
+            <div className="table-play-surface absolute inset-0 z-10">
+              <div className="opponents-table absolute inset-0">
+                {seatedOpponents.map(({ player, layout, seatIndex }) => (
                   <OpponentSeat
-                    key={`avatar-${player.id}`}
+                    key={`cards-${player.id}`}
                     player={player}
                     layout={layout}
                     seatPosition={layout.seat}
-                    layer="avatar"
+                    layer="cards"
                     deckCount={deckCount}
                     isTurn={player.id === turnPlayerId}
                     revealCards={showAllCards}
                     blindMode={blindMode}
-                    compact={false}
+                    highlightRank={highlightRank ?? undefined}
+                    compact={crowdedTable}
+                    animateDeal={animateDeal}
+                    dealKey={dealKey}
                     messages={messages}
+                    revealOrder={seatIndex}
                   />
-                );
-              })}
+                ))}
+              </div>
+
+              <div
+                className="table-center-bid absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${tableCenter.x}%`, top: `${tableCenter.y}%` }}
+              >
+                {renderCenterPot()}
+              </div>
+
+              <div
+                className="table-player-hand absolute z-30"
+                style={{
+                  left: `${playerHandAnchor.x}%`,
+                  top: `${playerHandAnchor.y}%`,
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                {renderHand()}
+              </div>
             </div>
 
-            <div className="game-table-area">
-              <div className="table-felt-clip absolute inset-0 overflow-hidden rounded-[inherit]">
-                <Image
-                  src="/table/table-felt.png"
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width:640px) 98vw, 26rem"
-                  className="table-felt-img"
-                  draggable={false}
-                  unoptimized
+            <div className="opponents-avatar-ring pointer-events-none">
+              {me ? (
+                <div
+                  className={`table-local-seat ${isMyTurn ? "table-local-seat--turn" : ""} ${me.isBlind ? "seat-is-blind" : ""} ${me.isEliminated ? "opponent-seat-eliminated" : ""}`}
+                  style={{ left: `${localSeat.x}%`, top: `${localSeat.y}%` }}
+                >
+                  <PlayerAvatar player={me} size="lg" isTurn={isMyTurn} />
+                  <p className="table-local-name">{me.name}</p>
+                </div>
+              ) : null}
+              {seatedOpponents.map(({ player, layout }) => (
+                <OpponentSeat
+                  key={`avatar-${player.id}`}
+                  player={player}
+                  layout={layout}
+                  seatPosition={layout.seat}
+                  layer="avatar"
+                  deckCount={deckCount}
+                  isTurn={player.id === turnPlayerId}
+                  revealCards={showAllCards}
+                  blindMode={blindMode}
+                  compact={crowdedTable}
+                  messages={messages}
                 />
-              </div>
-
-              <div className="table-play-surface relative z-10 h-full w-full">
-                <div className="opponents-table absolute inset-0">
-                  {opponents.map((player, index) => {
-                    const layout = opponentLayouts[index];
-                    if (!layout) return null;
-                    return (
-                      <OpponentSeat
-                        key={`cards-${player.id}`}
-                        player={player}
-                        layout={layout}
-                        seatPosition={layout.seat}
-                        layer="cards"
-                        deckCount={deckCount}
-                        isTurn={player.id === turnPlayerId}
-                        revealCards={showAllCards}
-                        blindMode={blindMode}
-                        highlightRank={highlightRank ?? undefined}
-                        compact={false}
-                        animateDeal={animateDeal}
-                        dealKey={dealKey}
-                        messages={messages}
-                      />
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="table-center-bid absolute z-20 -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${tableCenter.x}%`, top: `${tableCenter.y}%` }}
-                >
-                  {renderCenterPot()}
-                </div>
-
-                <div
-                  className="table-player-hand absolute z-30"
-                  style={{
-                    left: `${playerHandAnchor.x}%`,
-                    top: `${playerHandAnchor.y}%`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                >
-                  {renderHand()}
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
@@ -356,7 +429,24 @@ export function GameTable({
       <div
         className={`game-dock game-dock-area game-dock-fixed ${isBiddingPhase ? "game-dock-compact" : compactDock ? "game-dock-compact" : ""} shrink-0 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1`}
       >
+        {isMyTurn && isBiddingPhase && me && !me.isEliminated ? (
+          <p className="your-turn-banner" role="status">{translate("yourTurnBanner")}</p>
+        ) : null}
         {children ? <div className="game-dock-controls px-0.5">{children}</div> : null}
+        {!isMyTurn && room.status === "playing" ? (
+          <div className="dock-status" role="status">
+            <p className="dock-status-label">
+              {isBiddingPhase ? translate("turn") : phaseLabel}
+            </p>
+            <p className="dock-status-name">{isBiddingPhase ? turnName ?? "..." : ""}</p>
+            {room.currentBid ? (
+              <p className="dock-status-bid">
+                {translate("currentBid")}: <b>{room.currentBid.count} × {room.currentBid.rank}</b>
+                <span> — {room.currentBid.playerName}</span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

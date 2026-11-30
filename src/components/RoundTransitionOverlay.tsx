@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/context/LanguageContext";
 import { BodyPortal } from "./BodyPortal";
+import { OccultEye } from "./OccultEye";
 
 type RoundTransitionOverlayProps = {
   roundNumber: number;
@@ -20,12 +21,13 @@ export function RoundTransitionOverlay({
         <div className="theme-overlay-backdrop absolute inset-0" />
 
         <div className="relative z-10 w-full max-w-sm text-center animate-transition-in">
-          <div className="theme-overlay-badge mb-6 h-20 w-20">
-            <span className="text-3xl font-black text-amber-200">{roundNumber}</span>
+          <div className="transition-sigil">
+            <OccultEye size={124} mode="open" />
+            <span className="transition-round-num">{roundNumber}</span>
           </div>
 
           <h2 className="theme-overlay-title">{translate("roundTransitionTitle")}</h2>
-          <p className="theme-overlay-sub mt-4 text-lg">
+          <p className="theme-overlay-sub mt-3 text-lg">
             {translate("roundTransitionSubtitle", {
               round: roundNumber,
               name: starterName,

@@ -2,6 +2,7 @@
 
 import {
   addDoc,
+  arrayUnion,
   collection,
   doc,
   getDoc,
@@ -42,8 +43,8 @@ import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from "./i18n";
 const ROOMS = "rooms";
 const PLAYERS = "players";
 const MESSAGES = "messages";
-const MOBILE_POLL_MS = 50;
-const DESKTOP_POLL_MS = 300;
+const MOBILE_POLL_MS = 2500;
+const DESKTOP_POLL_MS = 2500;
 const BOOTSTRAP_PREFIX = "blind_bootstrap_";
 
 function isMobileBrowser(): boolean {
@@ -390,6 +391,9 @@ export function attachRoomSync(
   };
 }
 
+/** Rules §2: 4–10 players recommended; the table holds at most 10. */
+export const MAX_PLAYERS = 10;
+
 export async function createRoom(
   playerName: string,
   settings: RoomSettings = DEFAULT_ROOM_SETTINGS
@@ -507,6 +511,10 @@ export async function joinRoom(roomCode: string, playerName: string): Promise<vo
     throw new Error("Game already started — you cannot join.");
   }
 
+  if (room.turnOrder.length >= MAX_PLAYERS) {
+    throw new Error(`Oda dolu (en fazla ${MAX_PLAYERS} oyuncu).`);
+  }
+
   const player: Player = {
     id: playerId,
     name: playerName.trim(),
@@ -521,7 +529,8 @@ export async function joinRoom(roomCode: string, playerName: string): Promise<vo
 
   await setDoc(playerRef, player);
   await updateDoc(roomRef, touchRoom({
-    turnOrder: [...room.turnOrder, playerId],
+    // arrayUnion: two players joining at once must not overwrite each other
+    turnOrder: arrayUnion(playerId),
   }));
 
   localStorage.setItem("blind_room_code", normalizedCode);
@@ -585,31 +594,35 @@ export async function placeBid(
   rank: Rank
 ): Promise<void> {
   const roomRef = doc(getDb(), ROOMS, roomCode);
-  const roomSnap = await getDoc(roomRef);
-  if (!roomSnap.exists()) throw new Error("Oda bulunamadı.");
-
-  const room = roomSnap.data() as Room;
-  if (room.status !== "playing" || room.phase !== "bidding") {
-    throw new Error("Şu an iddia veremezsiniz.");
-  }
-
-  const currentPlayerId = room.turnOrder[room.currentTurnIndex];
-  if (currentPlayerId !== playerId) throw new Error("Sıra sizde değil.");
-
+  // Hands and counts do not change during bidding, so they can be read up front.
   const players = await fetchPlayers(roomCode);
   const activeCount = getActivePlayers(players).length;
-  const deckCount = room.deckCount ?? 1;
-  if (!isValidBid({ count, rank }, room.currentBid, activeCount, deckCount)) {
-    throw new Error("Geçersiz iddia.");
-  }
 
-  const bid: Bid = { count, rank, playerId, playerName };
-  const bidHistory = [...(room.bidHistory ?? []), bid];
-  await updateDoc(roomRef, touchRoom({
-    currentBid: bid,
-    bidHistory,
-    currentTurnIndex: nextTurnIndex(room.turnOrder, room.currentTurnIndex),
-  }));
+  // Turn check and write happen atomically: two moves can never land on the same turn.
+  await runTransaction(getDb(), async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    if (!roomSnap.exists()) throw new Error("Oda bulunamadı.");
+
+    const room = roomSnap.data() as Room;
+    if (room.status !== "playing" || room.phase !== "bidding") {
+      throw new Error("Şu an iddia veremezsiniz.");
+    }
+
+    const currentPlayerId = room.turnOrder[room.currentTurnIndex];
+    if (currentPlayerId !== playerId) throw new Error("Sıra sizde değil.");
+
+    const deckCount = room.deckCount ?? 1;
+    if (!isValidBid({ count, rank }, room.currentBid, activeCount, deckCount)) {
+      throw new Error("Geçersiz iddia.");
+    }
+
+    const bid: Bid = { count, rank, playerId, playerName };
+    transaction.update(roomRef, touchRoom({
+      currentBid: bid,
+      bidHistory: [...(room.bidHistory ?? []), bid],
+      currentTurnIndex: nextTurnIndex(room.turnOrder, room.currentTurnIndex),
+    }));
+  });
 }
 
 export async function openChallenge(
@@ -618,36 +631,38 @@ export async function openChallenge(
   playerName: string
 ): Promise<void> {
   const roomRef = doc(getDb(), ROOMS, roomCode);
-  const roomSnap = await getDoc(roomRef);
-  if (!roomSnap.exists()) throw new Error("Oda bulunamadı.");
-
-  const room = roomSnap.data() as Room;
-  if (room.status !== "playing" || room.phase !== "bidding") {
-    throw new Error("Şu an açamazsınız.");
-  }
-
-  const currentPlayerId = room.turnOrder[room.currentTurnIndex];
-  if (currentPlayerId !== playerId) throw new Error("Sıra sizde değil.");
-  if (!room.currentBid) throw new Error("Açmak için önce bir iddia olmalı.");
-
   const players = await fetchPlayers(roomCode);
-  const blindThreshold = room.blindThreshold ?? 6;
-  const revealResult = resolveChallenge(
-    players,
-    room.currentBid,
-    playerId,
-    playerName,
-    room.turnOrder,
-    blindThreshold
-  );
 
-  await updateDoc(roomRef, touchRoom({
-    phase: "revealed",
-    revealResult,
-    lastLoserId: revealResult.loserId,
-    lastLoserName: revealResult.loserName,
-    resolvedRoundNumber: null,
-  }));
+  await runTransaction(getDb(), async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    if (!roomSnap.exists()) throw new Error("Oda bulunamadı.");
+
+    const room = roomSnap.data() as Room;
+    if (room.status !== "playing" || room.phase !== "bidding") {
+      throw new Error("Şu an açamazsınız.");
+    }
+
+    const currentPlayerId = room.turnOrder[room.currentTurnIndex];
+    if (currentPlayerId !== playerId) throw new Error("Sıra sizde değil.");
+    if (!room.currentBid) throw new Error("Açmak için önce bir iddia olmalı.");
+
+    const revealResult = resolveChallenge(
+      players,
+      room.currentBid,
+      playerId,
+      playerName,
+      room.turnOrder,
+      room.blindThreshold ?? 6
+    );
+
+    transaction.update(roomRef, touchRoom({
+      phase: "revealed",
+      revealResult,
+      lastLoserId: revealResult.loserId,
+      lastLoserName: revealResult.loserName,
+      resolvedRoundNumber: null,
+    }));
+  });
 }
 
 export async function continueAfterReveal(roomCode: string, actorId: string): Promise<void> {

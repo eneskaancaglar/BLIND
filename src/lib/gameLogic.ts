@@ -149,31 +149,6 @@ export function applyBlindRevival(player: Player, blindThreshold: number): Playe
   };
 }
 
-function clearHand(player: Player): Player {
-  return { ...player, cards: [] };
-}
-
-/** Penalty for the opener who lost a blind-revival challenge. */
-export function applyBlindRevivalOpenerPenalty(
-  player: Player,
-  blindThreshold: number,
-  blindMode: BlindMode,
-  activePlayersBeforeRound: number
-): Player {
-  if (player.isBlind) {
-    return applyRoundLoss(player, blindThreshold, blindMode);
-  }
-
-  if (activePlayersBeforeRound <= 2) {
-    if (player.cardCount >= blindThreshold) {
-      return clearHand(player);
-    }
-    return { ...player, cardCount: player.cardCount + 1, cards: [] };
-  }
-
-  return applyRoundLoss(player, blindThreshold, blindMode);
-}
-
 export function applyRoundLoss(
   player: Player,
   blindThreshold: number,
@@ -267,23 +242,6 @@ export function dealCards(
   return { deck: remainingDeck, players: updatedPlayers };
 }
 
-function isBlindRevivalStalemate(players: Player[]): boolean {
-  const active = getActivePlayers(players);
-  return active.length === 2 && active.every((player) => player.isBlind);
-}
-
-function isBlindRevivalTwoPlayerDraw(
-  players: Player[],
-  revealResult: RevealResult,
-  blindThreshold: number
-): boolean {
-  if (!revealResult.blindRevivalId) return false;
-  if (getActivePlayers(players).length > 2) return false;
-
-  const opener = players.find((player) => player.id === revealResult.loserId);
-  return Boolean(opener && !opener.isBlind && opener.cardCount >= blindThreshold);
-}
-
 export function getHandDisplayCount(player: Player, blindMode: BlindMode): number {
   if (player.isEliminated) return 0;
 
@@ -325,7 +283,6 @@ export function applyRevealPenalties(
 ): Player[] {
   const blindMode = getBlindMode(room);
   const blindThreshold = room.blindThreshold ?? 6;
-  const activeBeforeRound = getActivePlayers(players).length;
   const isBlindRevival = Boolean(revealResult.blindRevivalId);
 
   return players.map((player) => {
@@ -333,15 +290,8 @@ export function applyRevealPenalties(
       return applyBlindRevival(player, blindThreshold);
     }
 
+    // The opener who lost a revival challenge takes the ordinary penalty (rules §12).
     if (player.id === revealResult.loserId) {
-      if (isBlindRevival) {
-        return applyBlindRevivalOpenerPenalty(
-          player,
-          blindThreshold,
-          blindMode,
-          activeBeforeRound
-        );
-      }
       return applyRoundLoss(player, blindThreshold, blindMode);
     }
 
@@ -349,41 +299,12 @@ export function applyRevealPenalties(
   });
 }
 
-function finishAsDraw(
-  players: Player[],
-  updatedPlayers: Player[],
-  room: Pick<Room, "roundNumber">
-): RoundResolveResult {
-  return {
-    players: preserveRevealedCards(players, updatedPlayers),
-    status: "finished",
-    phase: "round_end",
-    roundNumber: room.roundNumber,
-    deck: [],
-    turnOrder: buildTurnOrder(updatedPlayers),
-    currentTurnIndex: 0,
-    winnerId: null,
-    winnerName: null,
-    revealResult: null,
-    currentBid: null,
-  };
-}
-
 export function predictWinnerAfterReveal(
   players: Player[],
   revealResult: RevealResult,
   room: Pick<Room, "blindThreshold" | "blindMode" | "blindGetsCards">
 ): Player | null {
-  const blindThreshold = room.blindThreshold ?? 6;
-  if (isBlindRevivalTwoPlayerDraw(players, revealResult, blindThreshold)) {
-    return null;
-  }
-
-  const updatedPlayers = applyRevealPenalties(players, revealResult, room);
-  if (revealResult.blindRevivalId && isBlindRevivalStalemate(updatedPlayers)) {
-    return null;
-  }
-  return getWinner(updatedPlayers);
+  return getWinner(applyRevealPenalties(players, revealResult, room));
 }
 
 export function predictGameEndsAfterReveal(
@@ -391,16 +312,7 @@ export function predictGameEndsAfterReveal(
   revealResult: RevealResult,
   room: Pick<Room, "blindThreshold" | "blindMode" | "blindGetsCards">
 ): boolean {
-  const blindThreshold = room.blindThreshold ?? 6;
-  if (isBlindRevivalTwoPlayerDraw(players, revealResult, blindThreshold)) {
-    return true;
-  }
-
-  const updatedPlayers = applyRevealPenalties(players, revealResult, room);
-  if (revealResult.blindRevivalId && isBlindRevivalStalemate(updatedPlayers)) {
-    return true;
-  }
-  return getWinner(updatedPlayers) !== null;
+  return getWinner(applyRevealPenalties(players, revealResult, room)) !== null;
 }
 
 function preserveRevealedCards(players: Player[], updatedPlayers: Player[]): Player[] {
@@ -415,19 +327,12 @@ function preserveRevealedCards(players: Player[], updatedPlayers: Player[]): Pla
 export function resolveRoundAfterReveal(
   players: Player[],
   revealResult: RevealResult,
-  room: Pick<Room, "blindThreshold" | "blindMode" | "blindGetsCards" | "deckCount" | "roundNumber" | "deck">
+  room: Pick<Room, "blindThreshold" | "blindMode" | "blindGetsCards" | "deckCount" | "roundNumber" | "deck"> &
+    Partial<Pick<Room, "turnOrder">>
 ): RoundResolveResult {
   const blindMode = getBlindMode(room);
   const blindThreshold = room.blindThreshold ?? 6;
   const updatedPlayers = applyRevealPenalties(players, revealResult, room);
-
-  if (isBlindRevivalTwoPlayerDraw(players, revealResult, blindThreshold)) {
-    return finishAsDraw(players, updatedPlayers, room);
-  }
-
-  if (revealResult.blindRevivalId && isBlindRevivalStalemate(updatedPlayers)) {
-    return finishAsDraw(players, updatedPlayers, room);
-  }
 
   const winner = getWinner(updatedPlayers);
   if (winner) {
@@ -450,7 +355,10 @@ export function resolveRoundAfterReveal(
   deck = ensureDeckForDeal(deck, updatedPlayers, blindMode, blindThreshold, room.deckCount ?? 1);
   const dealt = dealCards(deck, updatedPlayers, blindMode, blindThreshold);
   deck = dealt.deck;
-  const turnOrder = buildTurnOrder(dealt.players, revealResult.loserId);
+  const turnOrder = buildTurnOrder(
+    dealt.players,
+    pickNextRoundStarter(room.turnOrder ?? [], dealt.players, revealResult.loserId)
+  );
 
   return {
     players: dealt.players,
@@ -465,6 +373,27 @@ export function resolveRoundAfterReveal(
     revealResult: null,
     currentBid: null,
   };
+}
+
+/**
+ * The loser opens the next round (rules §13). If the loser was eliminated, the
+ * next still-active player after them in the old seating order opens instead.
+ */
+export function pickNextRoundStarter(
+  previousOrder: string[],
+  players: Player[],
+  loserId: string
+): string | null {
+  const activeIds = new Set(getActivePlayers(players).map((p) => p.id));
+  if (activeIds.has(loserId)) return loserId;
+
+  const start = previousOrder.indexOf(loserId);
+  if (start === -1) return null;
+  for (let step = 1; step < previousOrder.length; step += 1) {
+    const candidate = previousOrder[(start + step) % previousOrder.length];
+    if (activeIds.has(candidate)) return candidate;
+  }
+  return null;
 }
 
 export function nextTurnIndex(turnOrder: string[], currentIndex: number): number {

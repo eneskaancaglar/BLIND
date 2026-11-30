@@ -15,7 +15,7 @@ const STORAGE_KEY = "blind_language";
 export const DEFAULT_LANGUAGE: Language = "en";
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
-  deckCount: 1,
+  deckCount: 2,
   blindThreshold: 6,
   blindMode: "ORIGINAL_BLIND",
   botCount: 0,
@@ -44,7 +44,7 @@ const en = {
   soundOff: "Sound off",
 
   homeSubtitle: "Create a room, share the code, play from your phone.",
-  homeTagline: "Every bid is a risk. Every reveal is a challenge.",
+  homeTagline: "Fear not what you see at the table — fear what you don't.",
   howToPlay: "How to Play?",
   invitedToRoom: "You're invited to room {code}",
   firebaseMissing: "No Firebase connection — check .env.local",
@@ -130,7 +130,7 @@ const en = {
   revealOpenerWins: "Count ({actual}) ≥ bid ({bid}). Opener loses (+1 card).",
   revealBidderWins: "Count ({actual}) < bid ({bid}). Last bidder loses (+1 card).",
   revealBlindRevival:
-    "{blind} returns with 5 cards! {opener} gets +1 penalty card.",
+    "{blind} opens their eyes and returns with cards they can see! {opener} takes the penalty.",
   roundResultTitle: "Round Over",
   roundTransitionTitle: "Next Round",
   roundTransitionSubtitle: "Round {round} — {name} starts",
@@ -175,9 +175,23 @@ const en = {
   rule5: "Loser gets +1 card. At the blind limit they become BLIND and can never see their cards.",
   rule6: "BLIND who loses is out. Last player with cards wins.",
   rule7: "BLIND rule: BLIND bids. If the next player raises, play continues normally.",
-  rule8: "If BLIND bids and the next player Opens: correct bid revives BLIND at threshold cards; opener gets +1 penalty. Wrong bid eliminates BLIND.",
+  rule8: "If BLIND bids and the next player Opens: correct bid revives BLIND with threshold cards they can see; the opener takes the normal penalty (+1, or BLIND if already at the threshold). Wrong bid eliminates BLIND.",
   rule9: "BLIND mode: Classic = no cards while blind. Hidden cards = threshold cards dealt but blind player cannot see them.",
   rulesTitle: "How to Play?",
+
+  yourTurnBanner: "Your move — they are watching",
+  fateBlindTitle: "{name} went BLIND",
+  fateBlindSub: "No sight left. One more loss and the dark takes them.",
+  fateBlindMeTitle: "You are BLIND",
+  fateBlindMeSub: "Your last chance. One more mistake and the darkness swallows you.",
+  fateElimTitle: "{name} was taken",
+  fateElimSub: "Swallowed by the dark — out of the game.",
+  fateElimMeTitle: "The dark took you",
+  fateElimMeSub: "You are out. You may stay and watch the table.",
+  fateReviveTitle: "{name} opened their eyes",
+  fateReviveSub: "Escaped BLIND and returns to the table.",
+  fateReviveMeTitle: "You can see again",
+  fateReviveMeSub: "Your bid was true. You return with open eyes.",
 } as const;
 
 const tr: Record<keyof typeof en, string> = {
@@ -200,7 +214,7 @@ const tr: Record<keyof typeof en, string> = {
   soundOff: "Ses kapalı",
 
   homeSubtitle: "Oda kur, kodu paylaş, telefondan oyna.",
-  homeTagline: "Her iddia bir risk. Her Aç bir meydan okuma.",
+  homeTagline: "Masada gördüklerinden değil, görmediklerinden kork.",
   howToPlay: "Nasıl Oynanır?",
   invitedToRoom: "{code} odasına davet edildin",
   firebaseMissing: "Firebase bağlantısı yok — .env.local kontrol et",
@@ -289,7 +303,7 @@ const tr: Record<keyof typeof en, string> = {
   revealBidderWins:
     "Sayım ({actual}) < iddia ({bid}). Son iddia eden kaybetti (+1 kart).",
   revealBlindRevival:
-    "{blind} 5 kartla oyuna dönüyor! {opener} +1 kart cezası aldı.",
+    "{blind} gözlerini açtı, görebildiği kartlarla masaya dönüyor! Cezayı {opener} alıyor.",
   roundResultTitle: "El Bitti",
   roundTransitionTitle: "Sonraki El",
   roundTransitionSubtitle: "El {round} — {name} başlıyor",
@@ -334,9 +348,23 @@ const tr: Record<keyof typeof en, string> = {
   rule5: "Kaybeden +1 kart alır. BLIND eşiğinde BLIND olur ve kartlarını asla göremez.",
   rule6: "BLIND kaybederse elenir. Kartı kalan son oyuncu kazanır.",
   rule7: "BLIND kuralı: BLIND iddia eder. Sonraki yükseltirse oyun normal sürer.",
-  rule8: "BLIND iddia verip sonraki Aç derse: iddia doğruysa BLIND eşik kadar kartla döner, açan +1 ceza alır. Yanlışsa BLIND elenir.",
+  rule8: "BLIND iddia verip sonraki Aç derse: iddia doğruysa BLIND eşik kadar görebildiği kartla döner, açan normal cezayı alır (+1; eşikteyse BLIND olur). Yanlışsa BLIND elenir.",
   rule9: "BLIND modu: Klasik = kartsız BLIND. Gizli kart = eşik kadar kart verilir ama BLIND göremez.",
   rulesTitle: "Nasıl Oynanır?",
+
+  yourTurnBanner: "Sıra sende — seni izliyorlar",
+  fateBlindTitle: "{name} KÖR OLDU",
+  fateBlindSub: "Artık görmeden oynuyor. Bir kayıp daha ve karanlık onu alır.",
+  fateBlindMeTitle: "Artık KÖRSÜN",
+  fateBlindMeSub: "Son şansın. Bir hata daha ve karanlık seni yutar.",
+  fateElimTitle: "{name} karanlığa karıştı",
+  fateElimSub: "Masadan elendi.",
+  fateElimMeTitle: "Karanlık seni yuttu",
+  fateElimMeSub: "Elendin. Masayı izlemeye devam edebilirsin.",
+  fateReviveTitle: "{name} gözlerini açtı",
+  fateReviveSub: "BLIND'den kurtuldu, masaya geri döndü.",
+  fateReviveMeTitle: "Yeniden görüyorsun",
+  fateReviveMeSub: "İddian doğruydu. Gözlerin açık, masaya dönüyorsun.",
 };
 
 export const translations = { en, tr } as const;

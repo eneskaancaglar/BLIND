@@ -9,7 +9,7 @@ export type SeatPosition =
   | "bottom";
 
 /** Maça sembolü / idda merkezi */
-export const TABLE_CENTER = { x: 50, y: 44 };
+export const TABLE_CENTER = { x: 50, y: 55 };
 
 const FELT_ELLIPSE = { cx: 50, cy: 44, rx: 18.5, ry: 22 };
 const AVATAR_ELLIPSE = { cx: 50, cy: 44, rx: 38, ry: 36 };
@@ -34,47 +34,47 @@ export type SeatCardLayout = {
 const SEAT_ANCHORS: Record<SeatPosition, { avatar: { x: number; y: number }; cards: { x: number; y: number } }> = {
   top: {
     avatar: { x: 50, y: 7 },
-    cards: { x: 50, y: 24 },
+    cards: { x: 50, y: 32 },
   },
   "top-left": {
     avatar: { x: 16, y: 12 },
-    cards: { x: 34, y: 26 },
+    cards: { x: 32, y: 39 },
   },
   "top-right": {
     avatar: { x: 84, y: 12 },
-    cards: { x: 66, y: 26 },
+    cards: { x: 68, y: 39 },
   },
   left: {
     avatar: { x: 8, y: 42 },
-    cards: { x: 28, y: 44 },
+    cards: { x: 23, y: 57 },
   },
   right: {
     avatar: { x: 92, y: 42 },
-    cards: { x: 72, y: 44 },
+    cards: { x: 77, y: 57 },
   },
   "bottom-left": {
     avatar: { x: 16, y: 72 },
-    cards: { x: 34, y: 58 },
+    cards: { x: 27, y: 72 },
   },
   "bottom-right": {
     avatar: { x: 84, y: 72 },
-    cards: { x: 66, y: 58 },
+    cards: { x: 73, y: 72 },
   },
   bottom: {
     avatar: { x: 50, y: 86 },
-    cards: { x: 50, y: 82 },
+    cards: { x: 50, y: 83 },
   },
 };
 
 /** Avatar — frame padding bölgesi (masa PNG dışı, siyah arka plan) */
 const AVATAR_RING_ANCHORS: Record<SeatPosition, { x: number; y: number }> = {
-  top: { x: 50, y: 6 },
-  "top-left": { x: 10, y: 7 },
-  "top-right": { x: 90, y: 7 },
-  left: { x: 8, y: 46 },
-  right: { x: 92, y: 46 },
-  "bottom-left": { x: 10, y: 88 },
-  "bottom-right": { x: 90, y: 88 },
+  top: { x: 50, y: 21 },
+  "top-left": { x: 16, y: 29 },
+  "top-right": { x: 84, y: 29 },
+  left: { x: 8, y: 55 },
+  right: { x: 92, y: 55 },
+  "bottom-left": { x: 10, y: 75 },
+  "bottom-right": { x: 90, y: 75 },
   bottom: { x: 50, y: 92 },
 };
 

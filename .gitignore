@@ -8,3 +8,7 @@ build/
 _avatar_import/
 _card_designs_import/
 .DS_Store
+# kaynak/ara dosyalar
+blind kart tasarımları/
+desktop.ini
+*.tsbuildinfo
