@@ -1,10 +1,8 @@
 /**
- * The organic mass the eye grows out of: a swollen, lumpy socket and thick
- * roots that branch into the felt. Everything is lit by the same overhead lamp
- * through SVG lighting filters (diffuse + specular on a blurred alpha height
- * map), so the roots read as round, wet, raised forms — not flat shapes — and
- * they cast a soft shadow and leave a damp stain on the cloth.
- * Deterministic (seeded) so it renders identically on server and client.
+ * Veins under the table cloth and the swell of felt the eye pushes through.
+ * Nothing sits on top of the table: the veins are cloth-coloured and only
+ * show as soft relief lit by the lamp, and the felt itself rises and parts
+ * around the eye. Deterministic (seeded) so server and client match.
  */
 
 type EyeRootsProps = {
@@ -78,37 +76,22 @@ function growRoots(seed: number): Root[] {
   const count = 18;
   for (let i = 0; i < count; i += 1) {
     const a = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.3;
-    const start = 88;
-    grow(Math.cos(a) * start, Math.sin(a) * start, a, 9 + rand() * 6, 100 + rand() * 150, 0);
+    const start = 104;
+    grow(Math.cos(a) * start, Math.sin(a) * start, a, 4.5 + rand() * 3.5, 110 + rand() * 150, 0);
   }
   return roots;
 }
 
-/** Swollen, lumpy ring of flesh the eyeball sits in (annulus, unit radius 100). */
-function socketPath(): string {
-  const outer: string[] = [];
-  const inner: string[] = [];
-  const N = 72;
-  for (let i = 0; i <= N; i += 1) {
-    const t = (i / N) * Math.PI * 2;
-    const ro = 116 + 6 * Math.sin(t * 5 + 0.7) + 3.5 * Math.sin(t * 11 + 2.1) + 2 * Math.sin(t * 17);
-    const ri = 86 + 2 * Math.sin(t * 7 + 1.3);
-    outer.push(`${i === 0 ? "M" : "L"}${r1(Math.cos(t) * ro)} ${r1(Math.sin(t) * ro)}`);
-    inner.push(`${i === 0 ? "M" : "L"}${r1(Math.cos(-t) * ri)} ${r1(Math.sin(-t) * ri)}`);
-  }
-  return `${outer.join("")}Z${inner.join("")}Z`;
-}
-
 const ROOTS = growRoots(4113);
-const SOCKET = socketPath();
 
 export function EyeRoots({ size }: EyeRootsProps) {
   const R = size / 2;
-  const extent = 3.7;
+  const extent = 3.8;
   const box = R * extent * 2;
   const k = R / 100; // unit → px
-  // lighting is evaluated in px, so scale the height-map softness with the eye
-  const relief = Math.max(1.2, R * 0.05);
+  // soft, low relief: the veins push the cloth up from below
+  const veinRelief = Math.max(1, R * 0.035);
+  const moundRelief = Math.max(2, R * 0.16);
 
   return (
     <svg
@@ -119,76 +102,54 @@ export function EyeRoots({ size }: EyeRootsProps) {
       aria-hidden
     >
       <defs>
-        {/* raised, wet organic surface lit by the overhead lamp */}
-        <filter id="er-flesh" x="-15%" y="-15%" width="130%" height="130%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation={relief} result="height" />
-          <feDiffuseLighting in="height" surfaceScale={relief * 1.6} diffuseConstant="1.15" lightingColor="#ffe2cf" result="diffuse">
-            <feDistantLight azimuth="235" elevation="52" />
+        {/* matte cloth lit from the lamp: diffuse only, a whisper of sheen */}
+        <filter id="er-under" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation={veinRelief} result="height" />
+          <feDiffuseLighting in="height" surfaceScale={veinRelief * 1.4} diffuseConstant="1.05" lightingColor="#ffe6d6" result="diffuse">
+            <feDistantLight azimuth="235" elevation="58" />
           </feDiffuseLighting>
-          <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="1.25" k2="0" k3="0" k4="0" result="shaded" />
-          <feSpecularLighting in="height" surfaceScale={relief * 1.6} specularConstant="1.1" specularExponent="26" lightingColor="#ffd8c4" result="spec">
-            <feDistantLight azimuth="235" elevation="52" />
-          </feSpecularLighting>
-          <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-          <feComposite in="shaded" in2="SourceAlpha" operator="in" result="body" />
-          <feComposite in="specIn" in2="body" operator="arithmetic" k1="0" k2="0.6" k3="1" k4="0" />
+          <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="1.15" k2="0" k3="0" k4="0" result="lit" />
+          <feGaussianBlur in="SourceAlpha" stdDeviation={veinRelief * 0.9} result="softAlpha" />
+          <feComposite in="lit" in2="softAlpha" operator="in" />
         </filter>
-        <filter id="er-shadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation={Math.max(1.5, R * 0.07)} />
+        <filter id="er-mound" x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation={moundRelief} result="height" />
+          <feDiffuseLighting in="height" surfaceScale={moundRelief * 0.55} diffuseConstant="1.05" lightingColor="#ffe6d6" result="diffuse">
+            <feDistantLight azimuth="235" elevation="55" />
+          </feDiffuseLighting>
+          <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="1.12" k2="0" k3="0" k4="0" result="lit" />
+          <feComposite in="lit" in2="SourceGraphic" operator="in" />
         </filter>
-        <radialGradient id="er-stain" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#0a0103" stopOpacity="0.85" />
-          <stop offset="45%" stopColor="#1a0306" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#1a0306" stopOpacity="0" />
+        {/* the mound fades into the flat cloth — no edge */}
+        <radialGradient id="er-mound-fill" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#5c1219" stopOpacity="1" />
+          <stop offset="62%" stopColor="#6c171f" stopOpacity="1" />
+          <stop offset="82%" stopColor="#6c171f" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#6c171f" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="er-root-fill" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#3a0c0e" />
-          <stop offset="45%" stopColor="#24080a" />
-          <stop offset="100%" stopColor="#140406" />
-        </radialGradient>
-        <radialGradient id="er-socket-fill" cx="50%" cy="45%" r="55%">
-          <stop offset="70%" stopColor="#4a1013" />
-          <stop offset="100%" stopColor="#1e0507" />
-        </radialGradient>
-        <radialGradient id="er-ember" cx="50%" cy="50%" r="50%">
-          <stop offset="55%" stopColor="#ff2a20" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#ff2a20" stopOpacity="0" />
+        <radialGradient id="er-hollow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#060001" />
+          <stop offset="80%" stopColor="#14030a" />
+          <stop offset="100%" stopColor="#14030a" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* damp stain soaked into the cloth around the growth */}
-      <circle r={R * 2.6} fill="url(#er-stain)" />
-
-      {/* everything casts a soft shadow away from the lamp */}
-      <g filter="url(#er-shadow)" opacity="0.8" transform={`translate(${R * 0.09} ${R * 0.14})`}>
+      {/* veins running under the felt, same cloth colour, only the relief shows */}
+      <g filter="url(#er-under)" opacity="0.95">
         <g transform={`scale(${k})`}>
           {ROOTS.map((root, i) => (
-            <path key={i} d={root.d} fill="#000" />
-          ))}
-          <path d={SOCKET} fill="#000" fillRule="evenodd" />
-          <circle r="92" fill="#000" />
-        </g>
-      </g>
-
-      {/* the roots, lit as round wet forms */}
-      <g filter="url(#er-flesh)">
-        <g transform={`scale(${k})`}>
-          {ROOTS.map((root, i) => (
-            <path key={i} d={root.d} fill="url(#er-root-fill)" />
+            <path key={i} d={root.d} fill={root.depth === 0 ? "#5a1018" : "#61121a"} />
           ))}
         </g>
       </g>
 
-      {/* faint ember glow in the flesh right around the eye */}
-      <circle className="eye-roots-ember" r={R * 1.12} fill="url(#er-ember)" />
-
-      {/* swollen socket rim the eyeball sits in */}
-      <g filter="url(#er-flesh)">
-        <path d={SOCKET} transform={`scale(${k})`} fill="url(#er-socket-fill)" fillRule="evenodd" />
+      {/* the cloth swells up and wraps the eye */}
+      <g filter="url(#er-mound)">
+        <circle r={R * 1.45} fill="url(#er-mound-fill)" />
       </g>
 
-      {/* deep hollow behind the eyeball */}
-      <circle r={R * 0.9} fill="#050001" />
+      {/* where the cloth parts, darkness inside */}
+      <circle r={R * 0.95} fill="url(#er-hollow)" />
     </svg>
   );
 }

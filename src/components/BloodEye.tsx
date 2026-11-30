@@ -246,7 +246,7 @@ export default function BloodEye({
     }
     if (lidStyle === "felt") {
       // the oxblood cloth itself closes over the eye
-      lidMat.color.set(0x5a1018);
+      lidMat.color.set(0x6c171f);
       lidMat.roughness = 0.92;
       lidMat.clearcoat = 0;
       lidMat.sheen = 1;
