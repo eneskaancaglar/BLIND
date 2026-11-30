@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { HomeFloatingCards } from "@/components/HomeFloatingCards";
-import { HorrorAtmosphere } from "@/components/HorrorAtmosphere";
-import { VeinBackdrop } from "@/components/VeinBackdrop";
+import { MenuBackdrop } from "@/components/MenuBackdrop";
 import { EyeWindow } from "@/components/EyeWindow";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PlayerList } from "@/components/PlayerList";
@@ -115,9 +113,7 @@ export function RoomLobby({ roomCode, onGameStarted, onLeave }: RoomLobbyProps) 
 
   return (
     <main className="home-shell relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-0 pt-10">
-      <VeinBackdrop />
-      <HorrorAtmosphere variant="home" />
-      <HomeFloatingCards />
+      <MenuBackdrop />
 
       <div className="relative z-10 flex flex-1 flex-col gap-5">
         <header className="home-brand-wrap">

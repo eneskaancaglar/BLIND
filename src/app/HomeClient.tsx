@@ -3,9 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { HowToPlayModal } from "@/components/HowToPlayModal";
-import { HorrorAtmosphere } from "@/components/HorrorAtmosphere";
 import { OccultEye } from "@/components/OccultEye";
-import { VeinBackdrop } from "@/components/VeinBackdrop";
+import { MenuBackdrop } from "@/components/MenuBackdrop";
 import { EyeWindow } from "@/components/EyeWindow";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SoundToggle } from "@/components/SoundToggle";
@@ -283,9 +282,7 @@ export default function HomeClient() {
   if (!mounted || restoring) {
     return (
       <main className="home-shell relative flex min-h-[100dvh] items-center justify-center px-4">
-        <VeinBackdrop />
-        <div className="home-room-overlay pointer-events-none absolute inset-0" aria-hidden />
-        <HorrorAtmosphere variant="home" />
+        <MenuBackdrop />
         <div className="relative z-10 flex flex-col items-center gap-4">
           <OccultEye size={84} mode="watch" />
           <p className="horror-loading-text">{translate("loading")}</p>
@@ -299,9 +296,7 @@ export default function HomeClient() {
       <HowToPlayModal open={showRules} onClose={() => setShowRules(false)} />
 
       <main className="home-shell relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-0 pt-10">
-        <VeinBackdrop />
-        <div className="home-room-overlay pointer-events-none absolute inset-0" aria-hidden />
-        <HorrorAtmosphere variant="home" />
+        <MenuBackdrop />
 
         <div className="relative z-10 flex flex-1 flex-col gap-5">
           <header className="home-brand-wrap">

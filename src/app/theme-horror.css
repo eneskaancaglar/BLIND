@@ -2630,3 +2630,219 @@ body {
 .game-shell .reveal-pot-summary .text-lg {
   font-size: 16px;
 }
+
+/* ==========================================================================
+   Menu — quiet realism (overrides the earlier red menu styling)
+   A dark room, one warm lamp, real cards at the edge of the light.
+   ========================================================================== */
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0a0a0b;
+}
+
+.menu-backdrop-light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 18%, rgba(255, 214, 160, 0.11) 0%, rgba(255, 200, 140, 0.04) 45%, transparent 75%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, #17161a 0%, #0c0c0e 55%, #060607 100%);
+}
+
+.menu-card {
+  position: absolute;
+  width: clamp(96px, 13vw, 170px);
+  height: auto;
+  border-radius: 6px;
+  filter: brightness(0.42) saturate(0.7) drop-shadow(0 18px 26px rgba(0, 0, 0, 0.85));
+  user-select: none;
+}
+
+.menu-card--a { left: -2%; bottom: 6%; transform: rotate(-21deg); }
+.menu-card--b { left: 7%; bottom: -3%; transform: rotate(-6deg); filter: brightness(0.5) saturate(0.7) drop-shadow(0 18px 26px rgba(0, 0, 0, 0.85)); }
+.menu-card--c { right: -3%; top: 14%; transform: rotate(28deg); filter: brightness(0.32) saturate(0.6) drop-shadow(0 18px 26px rgba(0, 0, 0, 0.85)); }
+.menu-card--d { right: 4%; bottom: 4%; transform: rotate(14deg); }
+
+/* keep cards away from the form on narrow screens */
+@media (max-width: 700px) {
+  .menu-card { width: 92px; }
+  .menu-card--a { left: -9%; bottom: 3%; }
+  .menu-card--b { left: -2%; bottom: -6%; }
+  .menu-card--c { right: -12%; top: 6%; }
+  .menu-card--d { right: -8%; bottom: 2%; }
+}
+
+.menu-backdrop-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 75% at 50% 35%, transparent 45%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+.menu-backdrop-grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+.home-shell {
+  background: transparent;
+}
+
+/* title: clean, no red glow, no glitch */
+.home-shell .home-brand-title {
+  color: #ece6da;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 10px 30px rgba(0, 0, 0, 0.8);
+  animation: brand-rise 1.4s var(--ease-out-expo) 0.1s both;
+}
+
+.home-shell .home-brand-title::before,
+.home-shell .home-brand-title::after {
+  display: none;
+}
+
+.home-shell .home-brand-line {
+  width: 4rem;
+  background: linear-gradient(90deg, transparent, rgba(236, 230, 218, 0.45), transparent);
+  box-shadow: none;
+}
+
+.home-shell .home-brand-tagline {
+  color: rgba(236, 230, 218, 0.55);
+}
+
+/* eye: smaller, no halo */
+.home-shell .eye-window-wrap {
+  width: min(250px, 70vw);
+}
+
+.home-shell .eye-window-glow {
+  display: none;
+}
+
+/* panels: charcoal glass with a hairline */
+.home-shell .home-panel,
+.home-shell .home-panel-light,
+.home-shell .home-avatar-panel {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(20, 20, 23, 0.72);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+}
+
+.home-shell .home-panel::before,
+.home-shell .home-panel-light::before,
+.home-shell .home-avatar-panel::before {
+  display: none;
+}
+
+.home-shell .home-input {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.home-shell .home-input:focus {
+  border-color: rgba(236, 230, 218, 0.5);
+  box-shadow: 0 0 0 3px rgba(236, 230, 218, 0.08);
+}
+
+/* buttons: ivory primary, quiet secondary */
+.home-shell .home-btn-start,
+.home-shell .home-btn-create {
+  border: 1px solid #d9d1c2;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f1ebdf 0%, #d8cfbd 100%);
+  color: #141214;
+  text-shadow: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.home-shell .home-btn-start:hover:not(:disabled),
+.home-shell .home-btn-create:hover:not(:disabled) {
+  border-color: #fff;
+  background: linear-gradient(180deg, #fbf7ef 0%, #e4dccb 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.home-shell .home-btn-start::after,
+.home-shell .home-btn-create::after {
+  display: none;
+}
+
+.home-shell .home-btn-join {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ece6da;
+  box-shadow: none;
+}
+
+.home-shell .home-btn-join:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.home-shell .home-chip {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(236, 230, 218, 0.7);
+}
+
+.home-shell .home-chip:hover:not(.home-chip-active) {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ece6da;
+}
+
+.home-shell .home-chip.home-chip-active,
+.home-shell .home-chip-active {
+  border-color: rgba(236, 230, 218, 0.7) !important;
+  background: rgba(236, 230, 218, 0.12) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.home-shell .home-footer-bar {
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+.home-shell .home-footer-btn {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(236, 230, 218, 0.65);
+}
+
+.home-shell .home-footer-btn:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ece6da;
+}
+
+.home-shell .home-alert-info {
+  border-radius: 8px;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.home-shell .home-alert-error {
+  border-radius: 8px;
+  border-color: rgba(220, 90, 80, 0.35);
+  background: rgba(60, 14, 12, 0.5);
+}
+
+.home-shell .avatar-picker-option-active,
+.home-shell .avatar-pick-btn-active {
+  border-color: rgba(236, 230, 218, 0.8) !important;
+  box-shadow: 0 0 0 2px rgba(236, 230, 218, 0.25) !important;
+}
