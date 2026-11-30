@@ -359,6 +359,7 @@ export function GameTable({
                 mode={eyeLook ? "target" : "watch"}
                 lookAt={eyeLook ?? undefined}
                 tone={isRevealed ? "blood" : "brass"}
+                iris="real"
               />
             </div>
 

@@ -2745,3 +2745,45 @@ body {
   fill: #c4161f;
   filter: drop-shadow(0 0 6px rgba(255, 50, 50, 0.85));
 }
+
+/* realistic iris for the table eye */
+.game-shell .table-eye .occult-eye-iris--real {
+  filter: drop-shadow(0 0 3px rgba(255, 40, 40, 0.5));
+}
+
+.occult-eye-fibres .fibre {
+  fill: none;
+  stroke-width: 0.45;
+  stroke-linecap: round;
+}
+
+.occult-eye-fibres .fibre--light { stroke: #ffb27a; stroke-opacity: 0.35; }
+.occult-eye-fibres .fibre--dark { stroke: #3a0206; stroke-opacity: 0.45; }
+
+.occult-eye-collarette {
+  fill: none;
+  stroke: #ffb066;
+  stroke-opacity: 0.45;
+  stroke-width: 0.7;
+  stroke-dasharray: 1.2 0.8;
+}
+
+.occult-eye-limbus {
+  fill: none;
+  stroke: #100002;
+  stroke-opacity: 0.85;
+  stroke-width: 1.4;
+}
+
+.game-shell .table-eye .occult-eye-glint {
+  fill: #fff3ea;
+  opacity: 0.8;
+}
+
+.game-shell .table-eye .occult-eye-glint--small {
+  opacity: 0.45;
+}
+
+.game-revealed .table-eye .occult-eye-iris--real {
+  filter: drop-shadow(0 0 6px rgba(255, 50, 50, 0.85));
+}

@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+
+/** Radial iris fibres between the pupil and the limbal ring (deterministic). */
+const IRIS_FIBRES = Array.from({ length: 44 }, (_, i) => {
+  const a = (i / 44) * Math.PI * 2;
+  const wobble = Math.sin(i * 2.3) * 0.06;
+  const r0 = 5.6 + (i % 3) * 0.4;
+  const r1 = 12.5 + (i % 4) * 0.8;
+  const p = (r: number, da = 0) => `${(60 + Math.cos(a + da) * r).toFixed(2)} ${(60 + Math.sin(a + da) * r).toFixed(2)}`;
+  return { d: `M${p(r0)}Q${p((r0 + r1) / 2, wobble)} ${p(r1, wobble * 0.5)}`, light: i % 2 === 0 };
+});
 
 type OccultEyeProps = {
   size?: number;
@@ -15,6 +25,8 @@ type OccultEyeProps = {
   className?: string;
   /** "target" mode: where to look, as a direction with strength (each axis -1…1) */
   lookAt?: { x: number; y: number };
+  /** "crescent": the card-back sigil; "real": a fibred iris with a round pupil */
+  iris?: "crescent" | "real";
 };
 
 /** The BLIND sigil — an almond eye with a crescent pupil, echoing the card back. */
@@ -25,7 +37,9 @@ export function OccultEye({
   tone = "brass",
   className = "",
   lookAt,
+  iris = "crescent",
 }: OccultEyeProps) {
+  const uid = useId().replace(/:/g, "");
   const targetStyle =
     mode === "target" && lookAt
       ? {
@@ -115,15 +129,43 @@ export function OccultEye({
           d="M18 60C30 40 46 32 60 32s30 8 42 28C90 80 74 88 60 88S30 80 18 60z"
         />
         <g ref={gazeRef} className="occult-eye-gaze" style={targetStyle}>
-        <circle className="occult-eye-iris" cx="60" cy="60" r="16" />
-        {/* crescent pupil like the card back */}
-        <path
-          className="occult-eye-crescent"
-          d="M60 46a14 14 0 1 0 0 28a11 11 0 1 1 0-28z"
-          transform="rotate(-90 60 60)"
-        />
-        <circle className="occult-eye-pupil" cx="60" cy="63" r="5.5" />
-        <circle className="occult-eye-glint" cx="55" cy="55" r="1.6" />
+        {iris === "real" ? (
+          <>
+            <defs>
+              <radialGradient id={`${uid}-iris`} cx="60" cy="60" r="16" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ff8a3c" />
+                <stop offset="30%" stopColor="#e2341f" />
+                <stop offset="62%" stopColor="#a5101a" />
+                <stop offset="88%" stopColor="#5a050c" />
+                <stop offset="100%" stopColor="#1a0104" />
+              </radialGradient>
+            </defs>
+            <circle className="occult-eye-iris occult-eye-iris--real" cx="60" cy="60" r="16" style={{ fill: `url(#${uid}-iris)` }} />
+            <g className="occult-eye-fibres">
+              {IRIS_FIBRES.map((f, i) => (
+                <path key={i} d={f.d} className={f.light ? "fibre fibre--light" : "fibre fibre--dark"} />
+              ))}
+            </g>
+            {/* collarette around the pupil and the dark limbal ring */}
+            <circle cx="60" cy="60" r="7.6" className="occult-eye-collarette" />
+            <circle cx="60" cy="60" r="15.4" className="occult-eye-limbus" />
+            <circle className="occult-eye-pupil" cx="60" cy="60" r="5.2" />
+            <circle className="occult-eye-glint" cx="55.5" cy="55" r="1.9" />
+            <circle className="occult-eye-glint occult-eye-glint--small" cx="64" cy="64.5" r="0.8" />
+          </>
+        ) : (
+          <>
+            <circle className="occult-eye-iris" cx="60" cy="60" r="16" />
+            {/* crescent pupil like the card back */}
+            <path
+              className="occult-eye-crescent"
+              d="M60 46a14 14 0 1 0 0 28a11 11 0 1 1 0-28z"
+              transform="rotate(-90 60 60)"
+            />
+            <circle className="occult-eye-pupil" cx="60" cy="60" r="5.5" />
+            <circle className="occult-eye-glint" cx="55" cy="55" r="1.6" />
+          </>
+        )}
         </g>
         <path
           className="occult-eye-outline"
