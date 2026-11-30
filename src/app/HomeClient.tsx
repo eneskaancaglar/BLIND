@@ -11,6 +11,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSound } from "@/context/SoundContext";
+import { useBlink } from "@/context/BlinkContext";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from "@/lib/i18n";
 import { AvatarPicker } from "@/components/AvatarPicker";
@@ -167,6 +168,7 @@ export default function HomeClient() {
   const inviteCode = searchParams.get("room")?.toUpperCase() ?? "";
   const { translate } = useLanguage();
   const { play } = useSound();
+  const { blink } = useBlink();
 
   const [mounted, setMounted] = useState(false);
   const [name, setName] = useState("");
@@ -223,7 +225,7 @@ export default function HomeClient() {
   async function navigateToRoom(code: string) {
     const normalized = code.trim().toUpperCase();
     const target = await getRoomTargetPath(normalized);
-    router.replace(target ?? `/room/${normalized}`);
+    blink(() => router.replace(target ?? `/room/${normalized}`));
   }
 
   async function handleCreate() {
