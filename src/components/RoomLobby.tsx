@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MenuBackdrop } from "@/components/MenuBackdrop";
-import { EyeWindow } from "@/components/EyeWindow";
+import { OccultBackdrop } from "@/components/OccultBackdrop";
+import { OccultEye } from "@/components/OccultEye";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PlayerList } from "@/components/PlayerList";
 import { SoundToggle } from "@/components/SoundToggle";
@@ -113,11 +113,11 @@ export function RoomLobby({ roomCode, onGameStarted, onLeave }: RoomLobbyProps) 
 
   return (
     <main className="home-shell relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-0 pt-10">
-      <MenuBackdrop />
+      <OccultBackdrop />
 
       <div className="relative z-10 flex flex-1 flex-col gap-5">
         <header className="home-brand-wrap">
-          <div className="home-brand-eye"><EyeWindow /></div>
+          <div className="home-brand-eye"><OccultEye size={92} mode="watch" /></div>
           <h1 className="home-brand-title" data-text="BLIND">BLIND</h1>
           <span className="home-brand-line" aria-hidden />
           <p className="home-brand-tagline">{translate("homeTagline")}</p>
